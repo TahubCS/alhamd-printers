@@ -1,0 +1,167 @@
+{
+    "common": {
+        "appName": "Al-Hamd Printers",
+        "language": "English",
+        "toggleLanguage": "اردو",
+        "items": "Items",
+        "amount": "Amount"
+    },
+    "nav": {
+        "dashboard": "Dashboard",
+        "customers": "Customers",
+        "orders": "Orders",
+        "invoices": "Invoices",
+        "cheques": "Cheques",
+        "inventory": "Inventory",
+        "expenses": "Expenses",
+        "wages": "Wages",
+        "reports": "Reports",
+        "settings": "Settings"
+    },
+    "invoices": {
+        "title": "Invoices",
+        "subtitle": "Manage all customer invoices and billing",
+        "newInvoice": "New Invoice",
+        "recentInvoices": "Recent Invoices",
+        "date": "Date",
+        "customer": "Customer",
+        "company": "Company",
+        "amount": "Amount",
+        "actions": "Actions",
+        "statusLabel": "Status",
+        "noInvoices": "No invoices found",
+        "status": {
+            "PENDING": "Pending",
+            "PARTIAL": "Partial",
+            "PAID": "Paid",
+            "OVERDUE": "Overdue",
+            "BAD_DEBT": "Bad Debt"
+        },
+        "details": {
+            "title": "Invoice Details",
+            "invoiceNo": "Invoice #",
+            "dueDate": "Due Date",
+            "items": "Items",
+            "subtotal": "Subtotal",
+            "discount": "Discount",
+            "total": "Total",
+            "description": "Description",
+            "quantity": "Qty",
+            "rate": "Rate",
+            "size": "Size (WxL / D)",
+            "print": "Print Status"
+        },
+        "form": {
+            "createTitle": "Create New Invoice",
+            "editTitle": "Edit Invoice",
+            "selectCustomer": "Select Customer",
+            "selectCompany": "Select Company",
+            "billingDate": "Billing Date",
+            "creditDays": "Credit Days",
+            "addItem": "Add Item",
+            "selectProduct": "Select Product",
+            "manualDescription": "Manual Description",
+            "width": "Width",
+            "length": "Length",
+            "depth": "Depth (Gage)",
+            "notes": "Notes / Terms",
+            "quantity": "Quantity",
+            "rate": "Rate"
+        }
+    },
+    "dashboard": {
+        "title": "Dashboard",
+        "welcome": "Welcome to Al-Hamd Printers",
+        "subtitle": "Manage your business operations efficiently",
+        "quickActions": "Quick Actions",
+        "recentActivity": "Recent Activity",
+        "todaySales": "Today's Sales",
+        "pendingInvoices": "Pending Invoices",
+        "totalCustomers": "Total Customers",
+        "lowStock": "Low Stock Items"
+    },
+    "actions": {
+        "newInvoice": "New Invoice",
+        "addCustomer": "Add Customer",
+        "addExpense": "Add Expense",
+        "viewReports": "View Reports",
+        "edit": "Edit",
+        "delete": "Delete",
+        "view": "View",
+        "save": "Save",
+        "cancel": "Cancel",
+        "search": "Search",
+        "recordPayment": "Record Payment"
+    },
+    "customers": {
+        "title": "Customers",
+        "subtitle": "Manage your customer list and balances",
+        "name": "Name",
+        "nameUrdu": "Urdu Name",
+        "phone": "Phone",
+        "address": "Address",
+        "balance": "Balance",
+        "status": "Status",
+        "actions": "Actions",
+        "noCustomers": "No customers found",
+        "good": "Good",
+        "badDebt": "Bad Debt",
+        "newCustomer": "New Customer",
+        "editCustomer": "Edit Customer",
+        "personalInfo": "Personal Information",
+        "financialInfo": "Financial Information",
+        "email": "Email",
+        "creditLimit": "Credit Limit",
+        "openingBalance": "Opening Balance"
+    },
+    "payments": {
+        "title": "Record Payment",
+        "amount": "Amount",
+        "method": "Payment Method",
+        "cash": "Cash",
+        "cheque": "Cheque",
+        "bankTransfer": "Bank Transfer",
+        "chequeDetails": "Cheque Details",
+        "chequeNo": "Cheque Number",
+        "bankName": "Bank Name",
+        "chequeDate": "Cheque Date",
+        "notes": "Notes",
+        "currentBalance": "Current Balance",
+        "recordPayment": "Record Payment",
+        "success": "Payment recorded successfully"
+    },
+    "cheques": {
+        "title": "Cheque Management",
+        "subtitle": "Track and manage customer cheques",
+        "stats": {
+            "received": "Received",
+            "deposited": "Deposited",
+            "cleared": "Cleared",
+            "bounced": "Bounced",
+            "pending": "Pending Clearance"
+        },
+        "tabs": {
+            "all": "All Cheques",
+            "received": "Received",
+            "deposited": "Deposited",
+            "cleared": "Cleared",
+            "bounced": "Bounced"
+        },
+        "table": {
+            "chequeNo": "Cheque #",
+            "bank": "Bank",
+            "customer": "Customer",
+            "amount": "Amount",
+            "date": "Cheque Date",
+            "status": "Status",
+            "actions": "Actions"
+        },
+        "actions": {
+            "markDeposited": "Mark as Deposited",
+            "markCleared": "Mark as Cleared",
+            "markBounced": "Mark as Bounced",
+            "depositDate": "Deposit Date",
+            "clearDate": "Clearance Date"
+        }
+    }
+}
