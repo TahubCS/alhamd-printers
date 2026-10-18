@@ -5,7 +5,16 @@
 A bilingual (English/Urdu) operations application for a printing and packaging business. It replaces disconnected paper records and spreadsheets with one workspace for customer accounts, customer orders and deliveries, invoicing, cheque clearance, raw-material purchasing and inventory, supplier payables, expenses, and worker wages.
 
 > [!IMPORTANT]
-> **Public demo and client deployment:** The version deployed on Vercel is a portfolio demonstration that uses seeded, fictional, or anonymized data. It is not connected to Al-Hamd Printers’ operational database. The application used for actual business operations runs locally for the client and stores real records in a privately managed PostgreSQL database. Real customer information, invoices, payments, inventory figures, expenses, employee records, documents, and analytics are not exposed through the public demo.
+> **This repository and its public deployment use demo data only.** The Vercel deployment is a portfolio demonstration filled with seeded, fictional records; none of its customers, invoices, payments, stock levels, expenses or workers are real.
+>
+> The production application is deployed on-premises at Al-Hamd Printers in **Karachi, Pakistan**. It runs locally on the business's own computer against a **PostgreSQL database in Docker Desktop** on that machine. Real business records stay on that system and are not connected to this repository, the public demo or its database. The only exception is optional: when AI extraction is enabled, a document someone chooses to scan is sent to Google's Gemini API to be read.
+
+| | Public demo | Production (client) |
+| --- | --- | --- |
+| Where it runs | Vercel | A local computer at the business in Karachi, Pakistan |
+| Database | Hosted PostgreSQL with fictional seed data | PostgreSQL in Docker Desktop on the same machine |
+| Data | Fictional demo records only | The business's real records |
+| Sign-in | Shared demo account shown on the login page (`DEMO_MODE=true`) | Private credentials; `DEMO_MODE` is never enabled |
 
 ## The problem and solution
 
@@ -131,7 +140,7 @@ English and Urdu message catalogs contain exactly the same keys. Urdu activates 
 
 Visitors can explore the Vercel deployment to review the application's interface, bilingual workflows, and responsive behavior. Its records and figures are seeded, fictional, or anonymized demonstration content; they do not represent Al-Hamd Printers’ customers, finances, inventory, workforce, performance, or actual business operations.
 
-The client’s operational installation runs locally and uses a privately managed PostgreSQL database that is separate from the public demo. Do not upload real client documents or enter real customer, payment, employee, or operational information into the Vercel deployment. Screenshots and other portfolio materials must likewise use demonstration data and must not expose private client records.
+The client’s operational installation runs on-premises in Karachi, Pakistan, on a local computer with PostgreSQL running in Docker Desktop. That database is separate from the public demo and is not reachable from it. Do not upload real client documents or enter real customer, payment, employee, or operational information into the Vercel deployment. Screenshots and other portfolio materials must likewise use demonstration data and must not expose private client records.
 
 To set up the demo deployment: point `DATABASE_URL` at an empty demo database, run `npm run db:migrate` and then `npm run db:seed`, and set `DEMO_MODE=true` with a throwaway `AUTH_USERNAME`/`AUTH_PASSWORD` so visitors can sign in. Never enable `DEMO_MODE` on the business installation.
 
