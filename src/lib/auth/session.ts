@@ -82,3 +82,11 @@ export function safeRedirectPath(value: string | null | undefined, fallback: str
     }
     return value;
 }
+
+/**
+ * Session for a route handler. The proxy skips /api, so routes that return
+ * business data must check the cookie themselves.
+ */
+export async function sessionFromCookie(cookieValue: string | undefined): Promise<Session | null> {
+    return verifySessionToken(cookieValue, getAuthSecret());
+}

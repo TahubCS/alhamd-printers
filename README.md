@@ -31,9 +31,9 @@ Small print operations need to connect orders and billing with stock, payments, 
 - **Products** catalog of bag specifications and standard prices
 - **Inventory** of raw materials with stock movements, corrections and low-stock alerts
 - **Suppliers** with purchase orders, partial or full goods receiving straight into stock, payables and payments
-- **Expenses** with monthly filtering and optional receipt scanning
+- **Expenses** with categories, payee, payment method and paying bank account, the receipt file stored with each expense (in PostgreSQL, so database backups include it), optional AI receipt reading that also suggests the payee and category, a warning before the same bill is entered twice, period views including the July–June financial year, spending by category, search and CSV export
 - **Wages** with worker ledgers for wages, advances, deductions and adjustments
-- **Settings** for invoicing companies (with logos) and deposit bank accounts (last four digits only)
+- **Settings** for invoicing companies (with logos), bank accounts (last four digits only) and expense categories
 - **Sign-in** protecting every page and server action
 - English (LTR) and Urdu (RTL) throughout, responsive down to phone width, with print styles for invoices, challans and purchase orders
 

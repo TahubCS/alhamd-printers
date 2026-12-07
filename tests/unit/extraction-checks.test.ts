@@ -180,6 +180,15 @@ describe("reviewReceipt", () => {
         expect(codes(raw({ currency: "Rs" }))).toEqual([]);
     });
 
+    it("keeps the payee and only a category that was offered", () => {
+        const categories = ["Fuel & generator", "Other"];
+        expect(reviewReceipt(raw({ category: "Fuel & generator" }), "m", false, today, categories)).toMatchObject({
+            vendor: "PSO Korangi",
+            category: "Fuel & generator",
+        });
+        expect(reviewReceipt(raw({ category: "Groceries" }), "m", false, today, categories).category).toBeNull();
+    });
+
     it("falls back to the vendor name when no description was read", () => {
         expect(reviewReceipt(raw({ description: "" }), "m", false, today).description).toBe("PSO Korangi");
     });
