@@ -472,6 +472,29 @@ model Expense {
   @@index([categoryId])
 }
 
+// ============================================
+// AUDIT LOG - who changed a record, when, and what changed
+// ============================================
+model AuditLog {
+  id         String      @id @default(cuid())
+  entityType String // "Expense"
+  entityId   String
+  action     AuditAction
+  username   String? // Signed-in user who made the change
+  summary    String // One line describing the record, kept after it is deleted
+  changes    Json? // [{ field, from, to }] for updates; the full record for deletes
+  createdAt  DateTime    @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+}
+
 // What an expense was for. Kept in a table so the business can add its own;
 // a category that has expenses can be renamed or hidden but not deleted.
 model ExpenseCategory {

@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { getExpense, getExpenseFormOptions } from "@/actions/expense";
 import ExpenseForm from "@/components/expenses/ExpenseForm";
 import PageHeader from "@/components/layout/PageHeader";
+import ExpenseHistory from "@/components/expenses/ExpenseHistory";
 import { isAiConfigured } from "@/lib/ai/gemini";
 import { taxIncluded } from "@/lib/expenses";
 
@@ -50,6 +51,7 @@ export default async function EditExpensePage({ params }: PageProps) {
                 options={options}
                 locale={locale}
             />
+            <ExpenseHistory entries={expense.history} locale={locale} />
         </div>
     );
 }

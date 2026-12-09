@@ -488,6 +488,47 @@
                 "rateRequired": "Enter a sales tax rate between 0 and 100",
                 "tooLarge": "Sales tax must be less than the total paid"
             }
+        },
+        "activity": {
+            "link": "Activity",
+            "title": "Expense activity",
+            "subtitle": "Every expense added, changed or deleted, newest first",
+            "back": "Back to expenses",
+            "empty": "Nothing has been recorded yet.",
+            "deletedDetails": "What the deleted expense held",
+            "changes": "{count, plural, one {# change} other {# changes}}",
+            "newer": "Newer",
+            "older": "Older"
+        },
+        "history": {
+            "title": "History",
+            "noHistory": "No changes recorded yet. Additions, edits and deletions are recorded from now on.",
+            "by": "by {name}",
+            "empty": "(empty)",
+            "yes": "Yes",
+            "no": "No",
+            "changedTo": "changed to",
+            "actions": {
+                "CREATE": "Added",
+                "UPDATE": "Edited",
+                "DELETE": "Deleted"
+            },
+            "fields": {
+                "date": "Date",
+                "description": "Description",
+                "amount": "Total paid",
+                "category": "Category",
+                "vendor": "Paid to",
+                "vendorTaxNumber": "Seller's NTN/STRN",
+                "taxRate": "Sales tax rate",
+                "taxAmount": "Sales tax",
+                "paymentMethod": "Paid by",
+                "pettyCash": "Petty cash",
+                "bankAccount": "From account",
+                "reference": "Reference",
+                "notes": "Notes",
+                "receipt": "Receipt"
+            }
         }
     },
     "wages": {

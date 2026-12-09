@@ -34,6 +34,7 @@ Small print operations need to connect orders and billing with stock, payments, 
 - **Expenses** with categories, payee, payment method and paying bank account, the receipt file stored with each expense (in PostgreSQL, so database backups include it), optional AI receipt reading that also suggests the payee and category and picks up sales tax, a warning before the same bill is entered twice, period views including the July–June financial year, spending by category, search and CSV export
   - Each bill can be marked as a sales tax invoice, with the rate, the tax it contains and the seller's NTN/STRN; the list totals the sales tax for the period and the CSV splits each bill into cost and tax for the accountant
   - A "paid from petty cash" tick box on cash payments, with a petty cash total and filter
+  - A change history on every expense and an activity page listing additions, edits and deletions (with the full details of anything deleted) and the signed-in user who made them
 - **Wages** with worker ledgers for wages, advances, deductions and adjustments
 - **Settings** for invoicing companies (with logos), bank accounts (last four digits only) and expense categories
 - **Sign-in** protecting every page and server action
@@ -150,4 +151,4 @@ To set up the demo deployment: point `DATABASE_URL` at an empty demo database, r
 
 Already in place: sign-in on every page and server action, signed session cookies, server-side recomputation of every total, atomic balance updates, validated state transitions, automated tests and CI.
 
-Still recommended for the business installation: per-user accounts and role-based permissions (the current login is a single shared account), scheduled database backups with restore drills, an audit log of who changed what, monitoring, and a documented data-retention policy. Review the optional AI provider's data-handling terms before submitting any client document.
+Still recommended for the business installation: per-user accounts and role-based permissions (the current login is a single shared account), scheduled database backups with restore drills, a change history beyond the Expenses page, monitoring, and a documented data-retention policy. Review the optional AI provider's data-handling terms before submitting any client document.

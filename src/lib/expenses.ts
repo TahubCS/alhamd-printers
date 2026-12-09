@@ -13,6 +13,7 @@ export const TAX_FILTERS = ["with", "without"] as const;
 export type TaxFilter = (typeof TAX_FILTERS)[number];
 
 export const EXPENSES_PAGE_SIZE = 50;
+export const ACTIVITY_PAGE_SIZE = 50;
 
 /** Standard sales tax rate in Pakistan, offered first on a sales tax bill. */
 export const DEFAULT_SALES_TAX_RATE = 18;
