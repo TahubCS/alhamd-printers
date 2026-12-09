@@ -445,16 +445,52 @@ model DeliveryChallanItem {
 }
 
 // ============================================
-// EXPENSE - Simple expense tracking
+// EXPENSE - money spent on running the business (not wages or raw materials)
 // ============================================
 model Expense {
-  id          String   @id @default(cuid())
-  date        DateTime @default(now())
-  description String
-  amount      Decimal  @db.Decimal(15, 2)
-  receiptUrl  String? // Optional: stored receipt image path
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String          @id @default(cuid())
+  date          DateTime        @default(now())
+  description   String
+  amount        Decimal         @db.Decimal(15, 2)
+  categoryId    String
+  category      ExpenseCategory @relation(fields: [categoryId], references: [id])
+  vendor        String? // Who was paid: shop, utility company or person
+  paymentMethod PaymentMethod   @default(CASH)
+  bankAccountId String? // Account the money left from, for cheque and transfer payments
+  bankAccount   BankAccount?    @relation(fields: [bankAccountId], references: [id])
+  reference     String? // Bill number, cheque number or transfer reference
+  notes         String?
+  receipt       ExpenseReceipt?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([date])
+  @@index([categoryId])
+}
+
+// What an expense was for. Kept in a table so the business can add its own;
+// a category that has expenses can be renamed or hidden but not deleted.
+model ExpenseCategory {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  nameUrdu  String?
+  isActive  Boolean   @default(true)
+  expenses  Expense[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+// The receipt file itself, stored in the database so on-premises installs need
+// no separate file storage. Separate from Expense so lists never load the bytes.
+model ExpenseReceipt {
+  id        String   @id @default(cuid())
+  expenseId String   @unique
+  expense   Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  fileName  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
 }
 
 // ============================================
@@ -468,6 +504,7 @@ model BankAccount {
   // FULL ACCOUNT NUMBER IS NOT STORED IN DB FOR SECURITY
   isActive            Boolean   @default(true)
   payments            Payment[]
+  expenses            Expense[]
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 }

@@ -12,17 +12,7 @@ export const ESCALATION_MODEL =
         : escalationSetting.trim() === "" || escalationSetting === "none" ? null
             : escalationSetting.trim();
 
-export const SUPPORTED_MIME_TYPES = new Set([
-    "application/pdf",
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-    "image/heic",
-    "image/heif",
-]);
-
-// Inline requests are capped at 20 MB in total, base64 inflates by a third
-export const MAX_UPLOAD_BYTES = 14 * 1024 * 1024;
+export { MAX_UPLOAD_BYTES, SUPPORTED_MIME_TYPES } from "@/lib/uploads";
 
 export function isAiConfigured() {
     return Boolean(process.env.GOOGLE_GEMINI_API_KEY);
