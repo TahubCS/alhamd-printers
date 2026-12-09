@@ -1,24 +1,19 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/Button';
-import { deleteExpense } from '@/actions/expense';
-import { Trash2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { deleteExpense } from "@/actions/expense";
 
-interface DeleteExpenseButtonProps {
-    expenseId: string;
-}
-
-export default function DeleteExpenseButton({ expenseId }: DeleteExpenseButtonProps) {
-    const t = useTranslations('expenses');
+export default function DeleteExpenseButton({ expenseId }: { expenseId: string }) {
+    const t = useTranslations("expenses");
     const [isDeleting, setIsDeleting] = useState(false);
     const router = useRouter();
 
     const handleDelete = async () => {
-        const confirmed = window.confirm(t('confirmDelete'));
-        if (!confirmed) return;
+        if (!window.confirm(t("confirmDelete"))) return;
 
         setIsDeleting(true);
         const result = await deleteExpense(expenseId);
@@ -27,18 +22,21 @@ export default function DeleteExpenseButton({ expenseId }: DeleteExpenseButtonPr
         if (result.success) {
             router.refresh();
         } else {
-            alert(result.error);
+            window.alert(result.error || t("deleteFailed"));
         }
     };
 
     return (
         <Button
             size="sm"
-            variant="danger"
+            variant="ghost"
             onClick={handleDelete}
             disabled={isDeleting}
+            aria-label={t("table.delete")}
+            title={t("table.delete")}
+            className="text-[var(--color-error)]"
         >
-            <Trash2 className="w-3 h-3" />
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
         </Button>
     );
 }

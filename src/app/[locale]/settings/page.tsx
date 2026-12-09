@@ -4,16 +4,19 @@ import PageHeader from "@/components/layout/PageHeader";
 import CompanySettings from "@/components/settings/CompanySettings";
 import BankAccountSettings from "@/components/settings/BankAccountSettings";
 import LearnedMatchesSettings from "@/components/settings/LearnedMatchesSettings";
+import ExpenseCategorySettings from "@/components/settings/ExpenseCategorySettings";
+import { getExpenseCategories } from "@/actions/expense-category";
 import { getLearnedMatches } from "@/actions/learned-matches";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
     const t = await getTranslations("settings");
-    const [{ data: companies }, { data: accounts }, { data: learned }] = await Promise.all([
+    const [{ data: companies }, { data: accounts }, { data: learned }, { data: expenseCategories }] = await Promise.all([
         getCompanies(),
         getAllBankAccounts(),
         getLearnedMatches(),
+        getExpenseCategories(),
     ]);
 
     return (
@@ -44,6 +47,7 @@ export default async function SettingsPage() {
                         paymentCount: a._count.payments,
                     }))}
                 />
+                <ExpenseCategorySettings categories={expenseCategories ?? []} />
                 <LearnedMatchesSettings
                     customers={(learned?.customerAliases ?? []).map((a) => ({
                         id: a.id,

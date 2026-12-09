@@ -1,20 +1,43 @@
-import ExpenseForm from "@/components/expenses/ExpenseForm";
 import { getTranslations } from "next-intl/server";
+import { getExpense, getExpenseFormOptions } from "@/actions/expense";
+import ExpenseForm, { type ExpenseFormValues } from "@/components/expenses/ExpenseForm";
+import PageHeader from "@/components/layout/PageHeader";
+import { isAiConfigured } from "@/lib/ai/gemini";
+import { todayIso } from "@/lib/periods";
 
-export default async function NewExpensePage() {
+export const dynamic = "force-dynamic";
+
+interface PageProps {
+    params: Promise<{ locale: string }>;
+    searchParams: Promise<{ copy?: string }>;
+}
+
+export default async function NewExpensePage({ params, searchParams }: PageProps) {
+    const { locale } = await params;
+    const { copy } = await searchParams;
     const t = await getTranslations("expenses.form");
 
+    // "Record again": the same payee, category and amount, dated today, without the receipt
+    const source = copy ? await getExpense(copy) : null;
+    const original = source?.success ? source.data : null;
+    const options = await getExpenseFormOptions();
+
+    const initial: ExpenseFormValues = {
+        date: todayIso(),
+        description: original?.description ?? "",
+        amount: original ? String(original.amount) : "",
+        categoryId: original && options.categories.some((c) => c.id === original.categoryId) ? original.categoryId : "",
+        vendor: original?.vendor ?? "",
+        paymentMethod: original?.paymentMethod ?? "CASH",
+        bankAccountId: original?.bankAccountId && options.bankAccounts.some((a) => a.id === original.bankAccountId) ? original.bankAccountId : "",
+        reference: "",
+        notes: "",
+    };
+
     return (
-        <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
-            <div>
-                <h1 className="text-2xl font-semibold leading-8 tracking-tight text-[var(--color-text-primary)] rtl:leading-10">
-                    {t("createTitle")}
-                </h1>
-                <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-                    {t("createSubtitle")}
-                </p>
-            </div>
-            <ExpenseForm />
+        <div className="mx-auto max-w-3xl animate-fade-in">
+            <PageHeader title={t("createTitle")} subtitle={t("createSubtitle")} />
+            <ExpenseForm initial={initial} copied={Boolean(original)} aiEnabled={isAiConfigured()} options={options} locale={locale} />
         </div>
     );
 }

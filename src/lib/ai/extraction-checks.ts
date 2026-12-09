@@ -249,6 +249,8 @@ export interface RawReceipt {
     lineItemsTotal: number | null;
     currency: string | null;
     date: string | null;
+    /** One of the category names offered in the prompt, or null; absent in older readings. */
+    category?: string | null;
     unreadable: string[];
 }
 
@@ -256,12 +258,21 @@ export interface ExtractedReceiptData {
     description: string;
     amount: number;
     date: string | null;
+    vendor: string | null;
+    /** Suggested category name, only when it is one of `categories`. */
+    category: string | null;
     checks: ExtractionCheck[];
     model: string;
     escalated: boolean;
 }
 
-export function reviewReceipt(raw: RawReceipt, model: string, escalated = false, today = new Date()): ExtractedReceiptData {
+export function reviewReceipt(
+    raw: RawReceipt,
+    model: string,
+    escalated = false,
+    today = new Date(),
+    categories: string[] = []
+): ExtractedReceiptData {
     const checks: ExtractionCheck[] = [];
     const amount = raw.amount !== null && raw.amount > 0 ? roundMoney(raw.amount) : 0;
 
@@ -292,6 +303,8 @@ export function reviewReceipt(raw: RawReceipt, model: string, escalated = false,
         description: description.slice(0, 120),
         amount,
         date,
+        vendor: vendor ? vendor.slice(0, 120) : null,
+        category: raw.category && categories.includes(raw.category) ? raw.category : null,
         checks,
         model,
         escalated,

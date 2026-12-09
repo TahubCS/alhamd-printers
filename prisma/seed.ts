@@ -71,7 +71,18 @@ const SUPPLIERS = [
     { name: "City Packaging Supplies", nameUrdu: "سٹی پیکجنگ سپلائیز" },
 ];
 
-const EXPENSES = ["Electricity bill", "Diesel for generator", "Factory rent", "Machine repair", "Courier charges", "Tea and refreshments", "Ink and solvents", "Internet and phone"];
+// Demo expenses: description, category id (created by the expense_details migration), payee and how it is usually paid
+const EXPENSE_TYPES: Record<string, { categoryId: string; vendor: string; method: "CASH" | "BANK_TRANSFER" }> = {
+    "Electricity bill": { categoryId: "expcat_utilities", vendor: "Demo Electric Supply Co.", method: "BANK_TRANSFER" },
+    "Diesel for generator": { categoryId: "expcat_fuel", vendor: "Sample Fuel Station", method: "CASH" },
+    "Factory rent": { categoryId: "expcat_rent", vendor: "Example Properties", method: "BANK_TRANSFER" },
+    "Machine repair": { categoryId: "expcat_repairs", vendor: "Demo Machine Works", method: "CASH" },
+    "Courier charges": { categoryId: "expcat_transport", vendor: "Sample Courier Service", method: "CASH" },
+    "Tea and refreshments": { categoryId: "expcat_welfare", vendor: "Corner Tea Stall", method: "CASH" },
+    "Ink and solvents": { categoryId: "expcat_consumables", vendor: "Example Ink House", method: "CASH" },
+    "Internet and phone": { categoryId: "expcat_telecom", vendor: "Demo Telecom", method: "BANK_TRANSFER" },
+};
+const EXPENSES = Object.keys(EXPENSE_TYPES);
 const WORKERS = ["Imran Ali", "Bilal Ahmed", "Kashif Khan", "Usman Raza", "Faisal Iqbal"];
 
 async function postInvoice(tx: Tx, input: {
@@ -342,7 +353,21 @@ async function main() {
 
         // Expenses spread over six months
         for (let day = 178; day >= 1; day -= between(3, 8)) {
-            await tx.expense.create({ data: { date: daysAgo(day), description: pick(EXPENSES), amount: between(8, 120) * 250 } });
+            const description = pick(EXPENSES);
+            const type = EXPENSE_TYPES[description];
+            const date = daysAgo(day);
+            await tx.expense.create({
+                data: {
+                    // Expense dates are calendar dates, stored at UTC midnight like the expense form saves them
+                    date: new Date(`${date.toISOString().slice(0, 10)}T00:00:00.000Z`),
+                    description,
+                    amount: between(8, 120) * 250,
+                    categoryId: type.categoryId,
+                    vendor: type.vendor,
+                    paymentMethod: type.method,
+                    bankAccountId: type.method === "BANK_TRANSFER" ? banks[0].id : null,
+                },
+            });
         }
 
         // Workers with wages and advances
