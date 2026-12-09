@@ -22,9 +22,26 @@ function receiptSchema(categories: string[]) {
                 enum: categories.length > 0 ? categories : ["Other"],
                 description: "The expense category this most likely belongs to, or null if none fits.",
             }),
+            salesTax: nullable({
+                type: "number",
+                description: "Sales tax (GST) amount printed on the bill, or null if the bill shows no sales tax.",
+            }),
+            sellerTaxNumber: nullable({ type: "string", description: "Seller's NTN or STRN (sales tax registration number) as printed." }),
             unreadable: { type: "array", items: { type: "string" }, description: "Fields you could not read with certainty." },
         },
-        required: ["isReceipt", "description", "vendor", "amount", "lineItemsTotal", "currency", "date", "category", "unreadable"],
+        required: [
+            "isReceipt",
+            "description",
+            "vendor",
+            "amount",
+            "lineItemsTotal",
+            "currency",
+            "date",
+            "category",
+            "salesTax",
+            "sellerTaxNumber",
+            "unreadable",
+        ],
     };
 }
 
@@ -37,6 +54,8 @@ const SYSTEM_INSTRUCTION = `You read expense receipts for a business in Pakistan
 - Write the description in English, translating Urdu, and include quantity or billing period when printed.
 - vendor is who was paid: the shop, company or person named at the top or on the stamp.
 - category: pick the closest category from the list; use null rather than guess when none fits.
+- salesTax is the sales tax / GST / ST amount printed on a sales tax invoice. Use null when the bill shows none; never work it out yourself.
+- sellerTaxNumber is the seller's NTN or STRN printed on the bill, or null. Not the buyer's.
 - When something is unclear, give your best reading and list it in unreadable.`;
 
 async function read(pass: ReadPass, file: { base64: string; mimeType: string }, categories: string[]) {

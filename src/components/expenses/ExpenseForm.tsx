@@ -10,7 +10,7 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import ExtractionChecks from "@/components/ai/ExtractionChecks";
 import type { ExtractedReceiptData } from "@/lib/ai/extraction-checks";
-import { PAYMENT_METHODS, type PaymentMethodValue } from "@/lib/expenses";
+import { DEFAULT_SALES_TAX_RATE, PAYMENT_METHODS, taxIncluded, type PaymentMethodValue } from "@/lib/expenses";
 import { monthPeriod } from "@/lib/periods";
 import { MAX_UPLOAD_BYTES, SUPPORTED_MIME_TYPES } from "@/lib/uploads";
 import { formatPKR } from "@/lib/utils";
@@ -25,6 +25,12 @@ export interface ExpenseFormValues {
     bankAccountId: string;
     reference: string;
     notes: string;
+    hasSalesTax: boolean;
+    taxRate: string;
+    /** Empty means "work it out from the rate". */
+    taxAmount: string;
+    vendorTaxNumber: string;
+    isPettyCash: boolean;
 }
 
 export interface ExpenseFormOptions {
@@ -67,8 +73,14 @@ export default function ExpenseForm({ expenseId, initial, savedReceipt = null, c
     const [error, setError] = useState<string | null>(null);
     const [duplicate, setDuplicate] = useState<PossibleDuplicate | null>(null);
 
-    const set = (field: keyof ExpenseFormValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    type TextField = { [K in keyof ExpenseFormValues]: ExpenseFormValues[K] extends string ? K : never }[keyof ExpenseFormValues];
+    const set = (field: TextField) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
         setValues((prev) => ({ ...prev, [field]: e.target.value }));
+
+    const total = Number(values.amount) || 0;
+    const rate = Number(values.taxRate) || 0;
+    const autoTax = taxIncluded(total, rate);
+    const tax = values.hasSalesTax ? (values.taxAmount.trim() === "" ? autoTax : Number(values.taxAmount) || 0) : 0;
 
     const readReceipt = useCallback(
         async (file: File) => {
@@ -91,6 +103,15 @@ export default function ExpenseForm({ expenseId, initial, savedReceipt = null, c
                     date: data.date || prev.date,
                     vendor: data.vendor || prev.vendor,
                     categoryId: data.categoryId || prev.categoryId,
+                    ...(data.salesTax && data.taxRate
+                        ? {
+                              hasSalesTax: true,
+                              taxRate: String(data.taxRate),
+                              // Keep the printed figure only when the rate alone would not give it
+                              taxAmount: taxIncluded(data.amount, data.taxRate) === data.salesTax ? "" : String(data.salesTax),
+                              vendorTaxNumber: data.vendorTaxNumber || prev.vendorTaxNumber,
+                          }
+                        : {}),
                 }));
                 setScan({ checks: data.checks, model: data.model, escalated: data.escalated });
             } catch (err) {
@@ -134,9 +155,13 @@ export default function ExpenseForm({ expenseId, initial, savedReceipt = null, c
         if (!values.categoryId) return setError(t("categoryRequired"));
         if (!values.description.trim()) return setError(t("descriptionRequired"));
         if (!(Number(values.amount) > 0)) return setError(t("amountRequired"));
+        if (values.hasSalesTax && !(rate > 0 && rate <= 100)) return setError(t("tax.rateRequired"));
+        if (values.hasSalesTax && !(tax >= 0 && tax < total)) return setError(t("tax.tooLarge"));
 
         const formData = new FormData();
-        for (const [key, value] of Object.entries(values)) formData.append(key, value);
+        for (const [key, value] of Object.entries(values)) {
+            formData.append(key, typeof value === "boolean" ? (value ? "1" : "") : value);
+        }
         if (receipt) formData.append("receipt", receipt);
         if (removeSaved) formData.append("removeReceipt", "1");
         if (allowDuplicate) formData.append("allowDuplicate", "1");
@@ -340,6 +365,94 @@ export default function ExpenseForm({ expenseId, initial, savedReceipt = null, c
 
             <Card>
                 <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                        <h2 className="text-base font-semibold text-[var(--color-text-primary)]">{t("tax.title")}</h2>
+                        <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm text-[var(--color-text-primary)]">
+                            <input
+                                type="checkbox"
+                                className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]"
+                                checked={values.hasSalesTax}
+                                onChange={(e) => {
+                                    const checked = e.target.checked;
+                                    setValues((prev) => ({
+                                        ...prev,
+                                        hasSalesTax: checked,
+                                        taxRate: checked && !prev.taxRate ? String(DEFAULT_SALES_TAX_RATE) : prev.taxRate,
+                                    }));
+                                }}
+                            />
+                            <span>
+                                <span className="font-medium">{t("tax.hasSalesTax")}</span>
+                                <span className="block text-[var(--color-text-secondary)]">{t("tax.hasSalesTaxHint")}</span>
+                            </span>
+                        </label>
+                    </div>
+
+                    {values.hasSalesTax && (
+                        <>
+                            <Input
+                                id="expense-tax-rate"
+                                type="number"
+                                inputMode="decimal"
+                                label={t("tax.rate")}
+                                value={values.taxRate}
+                                onChange={set("taxRate")}
+                                min="0"
+                                max="100"
+                                step="0.01"
+                                required
+                            />
+                            <div>
+                                <Input
+                                    id="expense-tax-amount"
+                                    type="number"
+                                    inputMode="decimal"
+                                    label={t("tax.amount")}
+                                    value={values.taxAmount}
+                                    onChange={set("taxAmount")}
+                                    placeholder={autoTax > 0 ? String(autoTax) : "0"}
+                                    min="0"
+                                    step="0.01"
+                                    aria-describedby="expense-tax-amount-hint"
+                                />
+                                <p id="expense-tax-amount-hint" className="mt-1 text-xs text-[var(--color-text-muted)]">
+                                    {values.taxAmount.trim() === "" ? t("tax.amountAuto") : t("tax.amountManual")}
+                                </p>
+                            </div>
+                            <div className="sm:col-span-2">
+                                <Input
+                                    id="expense-vendor-tax-number"
+                                    label={t("tax.vendorTaxNumber")}
+                                    value={values.vendorTaxNumber}
+                                    onChange={set("vendorTaxNumber")}
+                                    placeholder={t("tax.vendorTaxNumberPlaceholder")}
+                                    maxLength={30}
+                                    dir="ltr"
+                                />
+                            </div>
+                            {total > 0 && (
+                                <dl className="grid grid-cols-3 gap-3 rounded-lg bg-[var(--color-bg-subtle)] px-4 py-3 text-sm sm:col-span-2">
+                                    <div>
+                                        <dt className="text-[var(--color-text-secondary)]">{t("tax.net")}</dt>
+                                        <dd className="font-semibold tabular-nums text-[var(--color-text-primary)]">{formatPKR(Math.max(0, total - tax), locale, 2)}</dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-[var(--color-text-secondary)]">{t("tax.tax")}</dt>
+                                        <dd className="font-semibold tabular-nums text-[var(--color-text-primary)]">{formatPKR(tax, locale, 2)}</dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-[var(--color-text-secondary)]">{t("tax.total")}</dt>
+                                        <dd className="font-semibold tabular-nums text-[var(--color-text-primary)]">{formatPKR(total, locale, 2)}</dd>
+                                    </div>
+                                </dl>
+                            )}
+                        </>
+                    )}
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
                     <h2 className="text-base font-semibold text-[var(--color-text-primary)] sm:col-span-2">{t("payment")}</h2>
                     <div className="sm:col-span-2">
                         <Input
@@ -384,6 +497,24 @@ export default function ExpenseForm({ expenseId, initial, savedReceipt = null, c
                             ))}
                         </div>
                     </fieldset>
+
+                    {values.paymentMethod === "CASH" && (
+                        <label className="flex cursor-pointer items-start gap-3 text-sm text-[var(--color-text-primary)] sm:col-span-2">
+                            <input
+                                type="checkbox"
+                                className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]"
+                                checked={values.isPettyCash}
+                                onChange={(e) => {
+                                    const checked = e.target.checked;
+                                    setValues((prev) => ({ ...prev, isPettyCash: checked }));
+                                }}
+                            />
+                            <span>
+                                <span className="font-medium">{t("pettyCash")}</span>
+                                <span className="block text-[var(--color-text-secondary)]">{t("pettyCashHint")}</span>
+                            </span>
+                        </label>
+                    )}
 
                     {values.paymentMethod !== "CASH" &&
                         (options.bankAccounts.length > 0 ? (

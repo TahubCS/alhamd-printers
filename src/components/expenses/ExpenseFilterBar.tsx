@@ -7,12 +7,13 @@ import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { financialYearPeriod, isWholeMonth, monthPeriod, shiftMonth, type Period } from "@/lib/periods";
-import { PAYMENT_METHODS, type PaymentMethodValue } from "@/lib/expenses";
+import { METHOD_FILTERS, TAX_FILTERS, type MethodFilter, type TaxFilter } from "@/lib/expenses";
 
 interface Props {
     period: Period;
     categoryId: string | null;
-    paymentMethod: PaymentMethodValue | null;
+    method: MethodFilter | null;
+    tax: TaxFilter | null;
     search: string | null;
     today: string;
     locale: string;
@@ -25,7 +26,7 @@ function samePeriod(a: Period, b: Period) {
     return a.from === b.from && a.to === b.to;
 }
 
-export default function ExpenseFilterBar({ period, categoryId, paymentMethod, search, today, locale, categories }: Props) {
+export default function ExpenseFilterBar({ period, categoryId, method, tax, search, today, locale, categories }: Props) {
     const t = useTranslations("expenses");
     const router = useRouter();
     const isUrdu = locale === "ur";
@@ -41,14 +42,16 @@ export default function ExpenseFilterBar({ period, categoryId, paymentMethod, se
     const [to, setTo] = useState(period.to);
     const [query, setQuery] = useState(search ?? "");
 
-    const go = (next: { period?: Period; categoryId?: string | null; paymentMethod?: string | null; search?: string | null }) => {
+    const go = (next: { period?: Period; categoryId?: string | null; method?: string | null; tax?: string | null; search?: string | null }) => {
         const p = next.period ?? period;
         const params = new URLSearchParams({ from: p.from, to: p.to });
         const category = next.categoryId !== undefined ? next.categoryId : categoryId;
-        const method = next.paymentMethod !== undefined ? next.paymentMethod : paymentMethod;
+        const m = next.method !== undefined ? next.method : method;
+        const x = next.tax !== undefined ? next.tax : tax;
         const q = next.search !== undefined ? next.search : search;
         if (category) params.set("category", category);
-        if (method) params.set("method", method);
+        if (m) params.set("method", m);
+        if (x) params.set("tax", x);
         if (q) params.set("q", q);
         router.push(`/expenses?${params.toString()}`);
     };
@@ -58,7 +61,7 @@ export default function ExpenseFilterBar({ period, categoryId, paymentMethod, se
         year: "numeric",
         timeZone: "UTC",
     });
-    const hasFilters = Boolean(categoryId || paymentMethod || search);
+    const hasFilters = Boolean(categoryId || method || tax || search);
 
     const presetButton = (key: Preset, label: string) => {
         const active = key === "custom" ? showCustom : activePreset === key && !showCustom;
@@ -149,7 +152,7 @@ export default function ExpenseFilterBar({ period, categoryId, paymentMethod, se
                 </form>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr_auto] lg:items-end">
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-[1fr_1fr_1fr_2fr_auto] lg:items-end">
                 <div>
                     <label htmlFor="expense-category-filter" className="mb-1.5 block text-[13px] font-medium text-[var(--color-text-primary)]">
                         {t("filters.category")}
@@ -175,20 +178,33 @@ export default function ExpenseFilterBar({ period, categoryId, paymentMethod, se
                     <select
                         id="expense-method-filter"
                         className="input"
-                        value={paymentMethod ?? ""}
-                        onChange={(e) => go({ paymentMethod: e.target.value || null })}
+                        value={method ?? ""}
+                        onChange={(e) => go({ method: e.target.value || null })}
                     >
                         <option value="">{t("filters.allMethods")}</option>
-                        {PAYMENT_METHODS.map((m) => (
+                        {METHOD_FILTERS.map((m) => (
                             <option key={m} value={m}>
-                                {t(`methods.${m}`)}
+                                {m === "PETTY_CASH" ? t("filters.pettyCash") : t(`methods.${m}`)}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                <div>
+                    <label htmlFor="expense-tax-filter" className="mb-1.5 block text-[13px] font-medium text-[var(--color-text-primary)]">
+                        {t("filters.tax")}
+                    </label>
+                    <select id="expense-tax-filter" className="input" value={tax ?? ""} onChange={(e) => go({ tax: e.target.value || null })}>
+                        <option value="">{t("filters.anyTax")}</option>
+                        {TAX_FILTERS.map((x) => (
+                            <option key={x} value={x}>
+                                {t(`filters.taxOptions.${x}`)}
                             </option>
                         ))}
                     </select>
                 </div>
                 <form
                     role="search"
-                    className="sm:col-span-2 lg:col-span-1"
+                    className="sm:col-span-3 lg:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         go({ search: query.trim() || null });
@@ -219,7 +235,7 @@ export default function ExpenseFilterBar({ period, categoryId, paymentMethod, se
                         variant="ghost"
                         onClick={() => {
                             setQuery("");
-                            go({ categoryId: null, paymentMethod: null, search: null });
+                            go({ categoryId: null, method: null, tax: null, search: null });
                         }}
                     >
                         <X className="h-4 w-4" aria-hidden="true" />

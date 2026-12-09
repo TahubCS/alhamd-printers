@@ -192,4 +192,19 @@ describe("reviewReceipt", () => {
     it("falls back to the vendor name when no description was read", () => {
         expect(reviewReceipt(raw({ description: "" }), "m", false, today).description).toBe("PSO Korangi");
     });
+
+    it("keeps the sales tax and seller's tax number printed on a bill", () => {
+        expect(reviewReceipt(raw({ salesTax: 2173.73, sellerTaxNumber: " 3277876-1 " }), "m", false, today)).toMatchObject({
+            salesTax: 2173.73,
+            vendorTaxNumber: "3277876-1",
+            checks: [],
+        });
+        expect(reviewReceipt(raw(), "m", false, today)).toMatchObject({ salesTax: null, vendorTaxNumber: null });
+    });
+
+    it("drops a sales tax that is not less than the total", () => {
+        const receipt = reviewReceipt(raw({ salesTax: 14250 }), "m", false, today);
+        expect(receipt.salesTax).toBeNull();
+        expect(receipt.checks.map((c) => c.code)).toEqual(["salesTaxTooLarge"]);
+    });
 });
