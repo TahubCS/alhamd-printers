@@ -7,7 +7,9 @@ import { extractDataFromReceipt } from "@/lib/ai/receipt-extractor";
 import { MAX_UPLOAD_BYTES, SUPPORTED_MIME_TYPES } from "@/lib/uploads";
 import { roundMoney } from "@/lib/finance";
 import { isIsoDate } from "@/lib/periods";
-import { EXPENSES_PAGE_SIZE, PAYMENT_METHODS, expenseWhere, rateFromTax, taxIncluded, type ExpenseFilters } from "@/lib/expenses";
+import { ACTIVITY_PAGE_SIZE, EXPENSES_PAGE_SIZE, PAYMENT_METHODS, expenseWhere, rateFromTax, taxIncluded, type ExpenseFilters } from "@/lib/expenses";
+import { diffSnapshots, parseAuditChanges, type AuditSnapshot } from "@/lib/audit";
+import { currentUsername, recordAudit } from "@/lib/audit-log";
 
 const optionalText = (max: number) =>
     z
@@ -74,6 +76,58 @@ function revalidateExpenses() {
     revalidatePath("/");
 }
 
+function money(value: number | { toString(): string }): string {
+    return Number(value).toFixed(2);
+}
+
+interface SnapshotSource {
+    date: Date;
+    description: string;
+    amount: number | { toString(): string };
+    taxRate: number | { toString(): string } | null;
+    taxAmount: number | { toString(): string };
+    vendor: string | null;
+    vendorTaxNumber: string | null;
+    paymentMethod: string;
+    isPettyCash: boolean;
+    reference: string | null;
+    notes: string | null;
+}
+
+/** The expense as the history shows it: names instead of ids, amounts as text. */
+function expenseSnapshot(
+    e: SnapshotSource,
+    names: { category: string; bankAccount: string | null; receipt: string | null }
+): AuditSnapshot {
+    return {
+        date: e.date.toISOString().slice(0, 10),
+        description: e.description,
+        amount: money(e.amount),
+        category: names.category,
+        vendor: e.vendor,
+        vendorTaxNumber: e.vendorTaxNumber,
+        taxRate: e.taxRate === null ? null : String(Number(e.taxRate)),
+        taxAmount: e.taxRate === null ? null : money(e.taxAmount),
+        paymentMethod: e.paymentMethod,
+        pettyCash: e.isPettyCash ? "yes" : "no",
+        bankAccount: names.bankAccount,
+        reference: e.reference,
+        notes: e.notes,
+        receipt: names.receipt,
+    };
+}
+
+function accountLabel(account: { bankName: string; accountNumberMasked: string } | null | undefined): string | null {
+    return account ? `${account.bankName} ${account.accountNumberMasked}` : null;
+}
+
+/** One readable line naming the expense, kept with each log entry so it survives deletion. */
+function expenseSummary(e: { date: Date; description: string; amount: number | { toString(): string } }): string {
+    const date = e.date.toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const amount = Number(e.amount).toLocaleString("en-PK", { maximumFractionDigits: 2 });
+    return `${e.description} · Rs ${amount} · ${date}`;
+}
+
 export interface PossibleDuplicate {
     id: string;
     date: Date;
@@ -95,7 +149,8 @@ export type SaveExpenseResult =
  * from the rate) and vendorTaxNumber for a sales tax bill; isPettyCash=1 for
  * cash paid from petty cash; receipt (file) to attach or replace the receipt,
  * removeReceipt=1 to drop it, allowDuplicate=1 to save even though an expense
- * with the same date and amount exists.
+ * with the same date and amount exists. Every change is written to the
+ * audit log.
  */
 export async function saveExpense(id: string | null, form: FormData): Promise<SaveExpenseResult> {
     try {
@@ -119,7 +174,16 @@ export async function saveExpense(id: string | null, form: FormData): Promise<Sa
         if (receipt) checkReceiptFile(receipt);
         const removeReceipt = text(form, "removeReceipt") === "1";
 
-        const existing = id ? await prisma.expense.findUnique({ where: { id } }) : null;
+        const existing = id
+            ? await prisma.expense.findUnique({
+                  where: { id },
+                  include: {
+                      category: { select: { name: true } },
+                      bankAccount: { select: { bankName: true, accountNumberMasked: true } },
+                      receipt: { select: { fileName: true } },
+                  },
+              })
+            : null;
         if (id && !existing) throw new ExpenseError("This expense no longer exists");
 
         // A hidden category or bank account may stay on an old expense, but new entries need active ones
@@ -129,11 +193,9 @@ export async function saveExpense(id: string | null, form: FormData): Promise<Sa
         }
 
         const bankAccountId = input.paymentMethod === "CASH" ? null : input.bankAccountId;
-        if (bankAccountId) {
-            const account = await prisma.bankAccount.findUnique({ where: { id: bankAccountId } });
-            if (!account || (!account.isActive && existing?.bankAccountId !== account.id)) {
-                throw new ExpenseError("Choose a bank account from the list");
-            }
+        const account = bankAccountId ? await prisma.bankAccount.findUnique({ where: { id: bankAccountId } }) : null;
+        if (bankAccountId && (!account || (!account.isActive && existing?.bankAccountId !== account.id))) {
+            throw new ExpenseError("Choose a bank account from the list");
         }
 
         const amount = roundMoney(input.amount);
@@ -192,10 +254,27 @@ export async function saveExpense(id: string | null, form: FormData): Promise<Sa
               }
             : null;
 
+        const username = await currentUsername();
+        const receiptName = receiptData ? receiptData.fileName : removeReceipt ? null : (existing?.receipt?.fileName ?? null);
+        const after = expenseSnapshot(data, { category: category.name, bankAccount: accountLabel(account), receipt: receiptName });
+
         const saved = await prisma.$transaction(async (tx) => {
             const expense = existing
                 ? await tx.expense.update({ where: { id: existing.id }, data })
                 : await tx.expense.create({ data });
+            if (existing) {
+                const before = expenseSnapshot(existing, {
+                    category: existing.category.name,
+                    bankAccount: accountLabel(existing.bankAccount),
+                    receipt: existing.receipt?.fileName ?? null,
+                });
+                const changes = diffSnapshots(before, after);
+                if (changes.length > 0) {
+                    await recordAudit(tx, { entityType: "Expense", entityId: expense.id, action: "UPDATE", username, summary: expenseSummary(data), changes });
+                }
+            } else {
+                await recordAudit(tx, { entityType: "Expense", entityId: expense.id, action: "CREATE", username, summary: expenseSummary(data) });
+            }
             if (receiptData) {
                 await tx.expenseReceipt.upsert({
                     where: { expenseId: expense.id },
@@ -292,6 +371,11 @@ export async function getExpense(id: string) {
             include: { receipt: { select: { fileName: true, mimeType: true, size: true } } },
         });
         if (!e) return { success: false as const, error: "Expense not found" };
+        const history = await prisma.auditLog.findMany({
+            where: { entityType: "Expense", entityId: id },
+            orderBy: { createdAt: "desc" },
+            take: 100,
+        });
         return {
             success: true as const,
             data: {
@@ -310,6 +394,15 @@ export async function getExpense(id: string) {
                 reference: e.reference,
                 notes: e.notes,
                 receipt: e.receipt,
+                createdAt: e.createdAt,
+                updatedAt: e.updatedAt,
+                history: history.map((h) => ({
+                    id: h.id,
+                    action: h.action,
+                    username: h.username,
+                    createdAt: h.createdAt,
+                    changes: parseAuditChanges(h.changes),
+                })),
             },
         };
     } catch (error) {
@@ -353,11 +446,80 @@ export async function getExpenseFormOptions(keep: { categoryId?: string | null; 
 // ============================================
 export async function deleteExpense(id: string) {
     try {
-        await prisma.expense.delete({ where: { id } });
+        const expense = await prisma.expense.findUnique({
+            where: { id },
+            include: {
+                category: { select: { name: true } },
+                bankAccount: { select: { bankName: true, accountNumberMasked: true } },
+                receipt: { select: { fileName: true } },
+            },
+        });
+        if (!expense) throw new ExpenseError("This expense no longer exists");
+        const username = await currentUsername();
+        const before = expenseSnapshot(expense, {
+            category: expense.category.name,
+            bankAccount: accountLabel(expense.bankAccount),
+            receipt: expense.receipt?.fileName ?? null,
+        });
+
+        // The log keeps every detail of a deleted expense, so it can be looked up or entered again
+        await prisma.$transaction(async (tx) => {
+            await tx.expense.delete({ where: { id } });
+            await recordAudit(tx, {
+                entityType: "Expense",
+                entityId: id,
+                action: "DELETE",
+                username,
+                summary: expenseSummary(expense),
+                changes: diffSnapshots({}, before),
+            });
+        });
         revalidateExpenses();
         return { success: true };
     } catch (error) {
         return { success: false, error: failureMessage(error, "Failed to delete expense") };
+    }
+}
+
+// ============================================
+// ACTIVITY
+// ============================================
+/** Recent additions, edits and deletions across all expenses, newest first. */
+export async function getExpenseActivity(page = 1) {
+    try {
+        const where = { entityType: "Expense" };
+        const [entries, count] = await Promise.all([
+            prisma.auditLog.findMany({
+                where,
+                orderBy: { createdAt: "desc" },
+                skip: (Math.max(1, page) - 1) * ACTIVITY_PAGE_SIZE,
+                take: ACTIVITY_PAGE_SIZE,
+            }),
+            prisma.auditLog.count({ where }),
+        ]);
+        const ids = [...new Set(entries.map((e) => e.entityId))];
+        const stillThere = new Set(
+            (await prisma.expense.findMany({ where: { id: { in: ids } }, select: { id: true } })).map((e) => e.id)
+        );
+        return {
+            success: true as const,
+            data: {
+                entries: entries.map((e) => ({
+                    id: e.id,
+                    expenseId: e.entityId,
+                    exists: stillThere.has(e.entityId),
+                    action: e.action,
+                    username: e.username,
+                    summary: e.summary,
+                    createdAt: e.createdAt,
+                    changes: parseAuditChanges(e.changes),
+                })),
+                count,
+                pageCount: Math.max(1, Math.ceil(count / ACTIVITY_PAGE_SIZE)),
+            },
+        };
+    } catch (error) {
+        return { success: false as const, error: failureMessage(error, "Failed to load the activity") };
     }
 }
 

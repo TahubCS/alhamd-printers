@@ -488,6 +488,47 @@
                 "rateRequired": "سیلز ٹیکس کی شرح 0 اور 100 کے درمیان درج کریں",
                 "tooLarge": "سیلز ٹیکس کل ادائیگی سے کم ہونا چاہیے"
             }
+        },
+        "activity": {
+            "link": "سرگرمی",
+            "title": "اخراجات کی سرگرمی",
+            "subtitle": "ہر شامل، تبدیل یا حذف کیا گیا خرچہ، تازہ ترین پہلے",
+            "back": "اخراجات پر واپس",
+            "empty": "ابھی کچھ درج نہیں ہوا۔",
+            "deletedDetails": "حذف شدہ خرچے کی تفصیل",
+            "changes": "{count, plural, one {# تبدیلی} other {# تبدیلیاں}}",
+            "newer": "نئے",
+            "older": "پرانے"
+        },
+        "history": {
+            "title": "تاریخچہ",
+            "noHistory": "ابھی کوئی تبدیلی درج نہیں۔ اب سے ہر اندراج، ترمیم اور حذف ریکارڈ ہوگا۔",
+            "by": "از {name}",
+            "empty": "(خالی)",
+            "yes": "ہاں",
+            "no": "نہیں",
+            "changedTo": "تبدیل ہو کر",
+            "actions": {
+                "CREATE": "شامل کیا",
+                "UPDATE": "ترمیم کی",
+                "DELETE": "حذف کیا"
+            },
+            "fields": {
+                "date": "تاریخ",
+                "description": "تفصیل",
+                "amount": "کل ادائیگی",
+                "category": "قسم",
+                "vendor": "کس کو ادا کیا",
+                "vendorTaxNumber": "فروخت کنندہ کا NTN/STRN",
+                "taxRate": "سیلز ٹیکس کی شرح",
+                "taxAmount": "سیلز ٹیکس",
+                "paymentMethod": "ادائیگی کا طریقہ",
+                "pettyCash": "پیٹی کیش",
+                "bankAccount": "کس اکاؤنٹ سے",
+                "reference": "حوالہ نمبر",
+                "notes": "نوٹس",
+                "receipt": "رسید"
+            }
         }
     },
     "wages": {

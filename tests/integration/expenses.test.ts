@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { deleteExpense, getExpense, getExpenseFormOptions, getExpenses, saveExpense } from "@/actions/expense";
+import { deleteExpense, getExpense, getExpenseActivity, getExpenseFormOptions, getExpenses, saveExpense } from "@/actions/expense";
 import {
     deleteExpenseCategory,
     getExpenseCategories,
@@ -228,5 +228,31 @@ describe.skipIf(!hasTestDatabase)("expenses", () => {
         expect((await getExpenses(november({ method: "CASH" }))).data!.count).toBe(5);
         expect((await getExpenses(november({ tax: "with" }))).data!.total).toBe(17700);
         expect((await getExpenses(november({ tax: "without" }))).data!.count).toBe(3);
+    });
+
+    it("records who changed what, and keeps the details of deleted expenses", async () => {
+        const { utilities, fuel } = await setup();
+        const saved = await saveExpense(null, base(utilities.id, { vendor: "Demo Electric" }));
+        const id = saved.success ? saved.data.id : "";
+
+        // Saving without changes adds nothing to the history
+        await saveExpense(id, base(utilities.id, { vendor: "Demo Electric" }));
+        await saveExpense(id, base(fuel.id, { vendor: "Demo Electric", amount: "18500", isPettyCash: "1" }));
+
+        const history = (await getExpense(id)).data!.history;
+        expect(history.map((h) => h.action)).toEqual(["UPDATE", "CREATE"]);
+        expect(history[0].changes).toEqual([
+            { field: "amount", from: "18450.00", to: "18500.00" },
+            { field: "category", from: "Electricity & gas", to: "Fuel & generator" },
+            { field: "pettyCash", from: "no", to: "yes" },
+        ]);
+
+        expect((await deleteExpense(id)).success).toBe(true);
+        const activity = (await getExpenseActivity()).data!;
+        expect(activity.count).toBe(3);
+        const deleted = activity.entries[0];
+        expect(deleted).toMatchObject({ action: "DELETE", expenseId: id, exists: false, summary: "Electricity bill · Rs 18,500 · 5 Nov 2026" });
+        expect(deleted.changes).toContainEqual({ field: "vendor", from: null, to: "Demo Electric" });
+        expect(deleted.changes).toContainEqual({ field: "category", from: null, to: "Fuel & generator" });
     });
 });

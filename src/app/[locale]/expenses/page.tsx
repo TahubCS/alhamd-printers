@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { Copy, Download, Paperclip, Pencil, Plus } from "lucide-react";
+import { Copy, Download, History, Paperclip, Pencil, Plus } from "lucide-react";
 import { getExpenses } from "@/actions/expense";
 import { getExpenseCategories } from "@/actions/expense-category";
 import PageHeader from "@/components/layout/PageHeader";
@@ -60,6 +60,12 @@ export default async function ExpensesPage({ params, searchParams }: PageProps) 
                 subtitle={t("subtitle")}
                 actions={
                     <>
+                        <Link href="/expenses/activity">
+                            <Button variant="ghost">
+                                <History className="h-4 w-4" aria-hidden="true" />
+                                {t("activity.link")}
+                            </Button>
+                        </Link>
                         <a href={exportHref} download>
                             <Button variant="secondary">
                                 <Download className="h-4 w-4" aria-hidden="true" />
