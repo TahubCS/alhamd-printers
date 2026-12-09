@@ -71,16 +71,25 @@ const SUPPLIERS = [
     { name: "City Packaging Supplies", nameUrdu: "سٹی پیکجنگ سپلائیز" },
 ];
 
-// Demo expenses: description, category id (created by the expense_details migration), payee and how it is usually paid
-const EXPENSE_TYPES: Record<string, { categoryId: string; vendor: string; method: "CASH" | "BANK_TRANSFER" }> = {
-    "Electricity bill": { categoryId: "expcat_utilities", vendor: "Demo Electric Supply Co.", method: "BANK_TRANSFER" },
+// Demo expenses: description, category id (created by the expense_details migration), payee, how it is
+// usually paid, the sales tax rate when the payee issues sales tax invoices, and whether petty cash pays it.
+// Tax numbers are made up.
+interface ExpenseType {
+    categoryId: string;
+    vendor: string;
+    method: "CASH" | "BANK_TRANSFER";
+    tax?: { rate: number; number: string };
+    pettyCash?: boolean;
+}
+const EXPENSE_TYPES: Record<string, ExpenseType> = {
+    "Electricity bill": { categoryId: "expcat_utilities", vendor: "Demo Electric Supply Co.", method: "BANK_TRANSFER", tax: { rate: 18, number: "0000001-1" } },
     "Diesel for generator": { categoryId: "expcat_fuel", vendor: "Sample Fuel Station", method: "CASH" },
     "Factory rent": { categoryId: "expcat_rent", vendor: "Example Properties", method: "BANK_TRANSFER" },
     "Machine repair": { categoryId: "expcat_repairs", vendor: "Demo Machine Works", method: "CASH" },
-    "Courier charges": { categoryId: "expcat_transport", vendor: "Sample Courier Service", method: "CASH" },
-    "Tea and refreshments": { categoryId: "expcat_welfare", vendor: "Corner Tea Stall", method: "CASH" },
-    "Ink and solvents": { categoryId: "expcat_consumables", vendor: "Example Ink House", method: "CASH" },
-    "Internet and phone": { categoryId: "expcat_telecom", vendor: "Demo Telecom", method: "BANK_TRANSFER" },
+    "Courier charges": { categoryId: "expcat_transport", vendor: "Sample Courier Service", method: "CASH", pettyCash: true },
+    "Tea and refreshments": { categoryId: "expcat_welfare", vendor: "Corner Tea Stall", method: "CASH", pettyCash: true },
+    "Ink and solvents": { categoryId: "expcat_consumables", vendor: "Example Ink House", method: "CASH", tax: { rate: 18, number: "0000002-2" } },
+    "Internet and phone": { categoryId: "expcat_telecom", vendor: "Demo Telecom", method: "BANK_TRANSFER", tax: { rate: 19.5, number: "0000003-3" } },
 };
 const EXPENSES = Object.keys(EXPENSE_TYPES);
 const WORKERS = ["Imran Ali", "Bilal Ahmed", "Kashif Khan", "Usman Raza", "Faisal Iqbal"];
@@ -356,16 +365,22 @@ async function main() {
             const description = pick(EXPENSES);
             const type = EXPENSE_TYPES[description];
             const date = daysAgo(day);
+            // Petty cash covers small payments only
+            const amount = type.pettyCash ? between(2, 12) * 100 : between(8, 120) * 250;
             await tx.expense.create({
                 data: {
                     // Expense dates are calendar dates, stored at UTC midnight like the expense form saves them
                     date: new Date(`${date.toISOString().slice(0, 10)}T00:00:00.000Z`),
                     description,
-                    amount: between(8, 120) * 250,
+                    amount,
                     categoryId: type.categoryId,
                     vendor: type.vendor,
                     paymentMethod: type.method,
                     bankAccountId: type.method === "BANK_TRANSFER" ? banks[0].id : null,
+                    taxRate: type.tax?.rate ?? null,
+                    taxAmount: type.tax ? roundMoney((amount * type.tax.rate) / (100 + type.tax.rate)) : 0,
+                    vendorTaxNumber: type.tax?.number ?? null,
+                    isPettyCash: type.pettyCash ?? false,
                 },
             });
         }

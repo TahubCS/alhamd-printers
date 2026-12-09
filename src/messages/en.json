@@ -336,7 +336,7 @@
     },
     "expenses": {
         "title": "Expenses",
-        "subtitle": "Running costs of the business: utilities, fuel, repairs, rent and the rest",
+        "subtitle": "Money paid out to run the business: materials bought on the spot, utilities, fuel, repairs, rent and the rest",
         "newExpense": "Add expense",
         "exportCsv": "Export CSV",
         "period": {
@@ -358,16 +358,25 @@
             "allMethods": "Any method",
             "search": "Search",
             "searchPlaceholder": "Description, payee or reference",
-            "clear": "Clear filters"
+            "clear": "Clear filters",
+            "pettyCash": "Cash – petty cash",
+            "tax": "Sales tax",
+            "anyTax": "With or without",
+            "taxOptions": {
+                "with": "Sales tax bills",
+                "without": "Without sales tax"
+            }
         },
         "summary": {
             "total": "Spent in this period",
             "count": "{count, plural, =0 {No expenses} one {# expense} other {# expenses}}",
             "average": "Average per day",
             "days": "over {days, plural, one {# day} other {# days}}",
-            "topCategory": "Largest category",
-            "share": "{percent}% of the total",
-            "none": "—"
+            "salesTax": "Sales tax in bills",
+            "taxBills": "{count, plural, =0 {No sales tax bills} one {# sales tax bill} other {# sales tax bills}}",
+            "billed": "{amount} billed",
+            "pettyCash": "Paid from petty cash",
+            "payments": "{count, plural, =0 {No payments} one {# payment} other {# payments}}"
         },
         "byCategory": {
             "title": "Spending by category",
@@ -388,7 +397,9 @@
             "edit": "Edit",
             "recordAgain": "Record again",
             "delete": "Delete",
-            "periodTotal": "Total for the filtered expenses"
+            "periodTotal": "Total for the filtered expenses",
+            "pettyCash": "Petty cash",
+            "inclTax": "incl. {rate}% tax {amount}"
         },
         "methods": {
             "CASH": "Cash",
@@ -413,7 +424,7 @@
             "details": "Details",
             "payment": "Payment",
             "date": "Date",
-            "amount": "Amount (PKR)",
+            "amount": "Total paid (PKR)",
             "category": "Category",
             "chooseCategory": "Choose a category",
             "description": "Description",
@@ -428,7 +439,7 @@
             "referencePlaceholder": "Bill, cheque or transfer number",
             "notes": "Notes",
             "notesPlaceholder": "Anything worth remembering about this payment",
-            "notHere": "Wages and raw-material purchases have their own pages (Wages and Suppliers). Adding them here too would count them twice.",
+            "notHere": "Wages go under Wages, and goods bought on a supplier purchase order under Suppliers; entering them here as well would count them twice. Materials and tools paid for on the spot belong here.",
             "descriptionRequired": "Please enter a description",
             "amountRequired": "Amount must be greater than 0",
             "categoryRequired": "Choose a category",
@@ -458,6 +469,24 @@
                 "body": "{description}, {amount} on {date} is already in the expenses.",
                 "saveAnyway": "Save anyway",
                 "open": "Open the existing expense"
+            },
+            "pettyCash": "Paid from petty cash",
+            "pettyCashHint": "Tick this when the money came out of the petty cash box rather than the main cash.",
+            "tax": {
+                "title": "Sales tax",
+                "hasSalesTax": "This bill includes sales tax",
+                "hasSalesTaxHint": "Tick for a sales tax invoice from a registered seller. Leave it unticked for an ordinary bill or cash memo.",
+                "rate": "Sales tax rate (%)",
+                "amount": "Sales tax (PKR)",
+                "amountAuto": "Worked out from the total and the rate. Type the figure on the bill if it is different.",
+                "amountManual": "Taken as typed. Clear it to work it out from the rate.",
+                "vendorTaxNumber": "Seller's NTN or STRN",
+                "vendorTaxNumberPlaceholder": "Printed on the sales tax invoice; needed to claim the tax",
+                "net": "Cost excluding tax",
+                "tax": "Sales tax",
+                "total": "Total paid",
+                "rateRequired": "Enter a sales tax rate between 0 and 100",
+                "tooLarge": "Sales tax must be less than the total paid"
             }
         }
     },
@@ -860,7 +889,8 @@
             "futureDate": "The date {value} is in the future.",
             "oldDate": "The date {value} is more than a year old.",
             "foreignCurrency": "The amount is in {currency}, not rupees.",
-            "notReceipt": "This does not look like a receipt."
+            "notReceipt": "This does not look like a receipt.",
+            "salesTaxTooLarge": "The sales tax reads {tax, number}, which is not less than the total of {printed, number}. It was left out."
         }
     }
 }

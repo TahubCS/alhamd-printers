@@ -7,7 +7,7 @@ import { extractDataFromReceipt } from "@/lib/ai/receipt-extractor";
 import { MAX_UPLOAD_BYTES, SUPPORTED_MIME_TYPES } from "@/lib/uploads";
 import { roundMoney } from "@/lib/finance";
 import { isIsoDate } from "@/lib/periods";
-import { EXPENSES_PAGE_SIZE, PAYMENT_METHODS, expenseWhere, type ExpenseFilters } from "@/lib/expenses";
+import { EXPENSES_PAGE_SIZE, PAYMENT_METHODS, expenseWhere, rateFromTax, taxIncluded, type ExpenseFilters } from "@/lib/expenses";
 
 const optionalText = (max: number) =>
     z
@@ -27,6 +27,15 @@ const ExpenseSchema = z.object({
     bankAccountId: z.string().optional().transform((value) => value || null),
     reference: optionalText(100),
     notes: optionalText(1000),
+    hasSalesTax: z.boolean(),
+    taxRate: z.coerce
+        .number({ message: "Enter the sales tax rate" })
+        .gt(0, "The sales tax rate must be more than 0%")
+        .max(100, "The sales tax rate cannot be more than 100%")
+        .optional(),
+    taxAmount: z.coerce.number({ message: "Enter the sales tax amount" }).min(0, "Sales tax cannot be negative").optional(),
+    vendorTaxNumber: optionalText(30),
+    isPettyCash: z.boolean(),
 });
 
 export type ExpenseInput = z.input<typeof ExpenseSchema>;
@@ -80,10 +89,13 @@ export type SaveExpenseResult =
 /**
  * Creates (id null) or updates an expense from the form.
  *
- * Fields: date (YYYY-MM-DD), description, amount, categoryId, vendor,
- * paymentMethod, bankAccountId, reference, notes; receipt (file) to attach or
- * replace the receipt, removeReceipt=1 to drop it, allowDuplicate=1 to save
- * even though an expense with the same date and amount exists.
+ * Fields: date (YYYY-MM-DD), description, amount (total paid, including any
+ * sales tax), categoryId, vendor, paymentMethod, bankAccountId, reference,
+ * notes; hasSalesTax=1 with taxRate, taxAmount (left blank to work it out
+ * from the rate) and vendorTaxNumber for a sales tax bill; isPettyCash=1 for
+ * cash paid from petty cash; receipt (file) to attach or replace the receipt,
+ * removeReceipt=1 to drop it, allowDuplicate=1 to save even though an expense
+ * with the same date and amount exists.
  */
 export async function saveExpense(id: string | null, form: FormData): Promise<SaveExpenseResult> {
     try {
@@ -97,6 +109,11 @@ export async function saveExpense(id: string | null, form: FormData): Promise<Sa
             bankAccountId: text(form, "bankAccountId"),
             reference: text(form, "reference"),
             notes: text(form, "notes"),
+            hasSalesTax: text(form, "hasSalesTax") === "1",
+            taxRate: text(form, "taxRate") || undefined,
+            taxAmount: text(form, "taxAmount") || undefined,
+            vendorTaxNumber: text(form, "vendorTaxNumber"),
+            isPettyCash: text(form, "isPettyCash") === "1",
         });
         const receipt = uploadedFile(form, "receipt");
         if (receipt) checkReceiptFile(receipt);
@@ -120,6 +137,16 @@ export async function saveExpense(id: string | null, form: FormData): Promise<Sa
         }
 
         const amount = roundMoney(input.amount);
+
+        // Sales tax is part of the total paid; without a figure from the bill it is worked out from the rate
+        let taxRate: number | null = null;
+        let taxAmount = 0;
+        if (input.hasSalesTax) {
+            if (input.taxRate === undefined) throw new ExpenseError("Enter the sales tax rate");
+            taxRate = input.taxRate;
+            taxAmount = input.taxAmount === undefined ? taxIncluded(amount, taxRate) : roundMoney(input.taxAmount);
+            if (taxAmount >= amount) throw new ExpenseError("Sales tax must be less than the total paid");
+        }
         const date = new Date(`${input.date}T00:00:00.000Z`);
 
         // The same receipt entered twice is the most common bookkeeping slip
@@ -150,6 +177,11 @@ export async function saveExpense(id: string | null, form: FormData): Promise<Sa
             bankAccountId,
             reference: input.reference,
             notes: input.notes,
+            taxRate,
+            taxAmount,
+            vendorTaxNumber: input.hasSalesTax ? input.vendorTaxNumber : null,
+            // Only cash can come out of the petty cash box
+            isPettyCash: input.paymentMethod === "CASH" && input.isPettyCash,
         };
         const receiptData = receipt
             ? {
@@ -189,7 +221,7 @@ export async function saveExpense(id: string | null, form: FormData): Promise<Sa
 export async function getExpenses(filters: ExpenseFilters) {
     try {
         const where = expenseWhere(filters);
-        const [rows, totals, byCategory, categories] = await Promise.all([
+        const [rows, totals, taxed, petty, byCategory, categories] = await Promise.all([
             prisma.expense.findMany({
                 where,
                 orderBy: [{ date: "desc" }, { createdAt: "desc" }],
@@ -202,6 +234,8 @@ export async function getExpenses(filters: ExpenseFilters) {
                 },
             }),
             prisma.expense.aggregate({ where, _sum: { amount: true }, _count: true }),
+            prisma.expense.aggregate({ where: { AND: [where, { taxRate: { not: null } }] }, _sum: { amount: true, taxAmount: true }, _count: true }),
+            prisma.expense.aggregate({ where: { AND: [where, { isPettyCash: true }] }, _sum: { amount: true }, _count: true }),
             prisma.expense.groupBy({ by: ["categoryId"], where, _sum: { amount: true }, _count: true }),
             prisma.expenseCategory.findMany({ select: { id: true, name: true, nameUrdu: true } }),
         ]);
@@ -215,8 +249,11 @@ export async function getExpenses(filters: ExpenseFilters) {
                     date: e.date,
                     description: e.description,
                     amount: Number(e.amount),
+                    taxRate: e.taxRate === null ? null : Number(e.taxRate),
+                    taxAmount: Number(e.taxAmount),
                     vendor: e.vendor,
                     paymentMethod: e.paymentMethod,
+                    isPettyCash: e.isPettyCash,
                     reference: e.reference,
                     notes: e.notes,
                     category: e.category,
@@ -225,6 +262,12 @@ export async function getExpenses(filters: ExpenseFilters) {
                 })),
                 total: Number(totals._sum.amount ?? 0),
                 count: totals._count,
+                salesTax: {
+                    tax: Number(taxed._sum.taxAmount ?? 0),
+                    billed: Number(taxed._sum.amount ?? 0),
+                    count: taxed._count,
+                },
+                pettyCash: { total: Number(petty._sum.amount ?? 0), count: petty._count },
                 pageCount: Math.max(1, Math.ceil(totals._count / EXPENSES_PAGE_SIZE)),
                 byCategory: byCategory
                     .map((g) => ({
@@ -256,6 +299,10 @@ export async function getExpense(id: string) {
                 date: e.date.toISOString().slice(0, 10),
                 description: e.description,
                 amount: Number(e.amount),
+                taxRate: e.taxRate === null ? null : Number(e.taxRate),
+                taxAmount: Number(e.taxAmount),
+                vendorTaxNumber: e.vendorTaxNumber,
+                isPettyCash: e.isPettyCash,
                 categoryId: e.categoryId,
                 vendor: e.vendor,
                 paymentMethod: e.paymentMethod,
@@ -344,7 +391,7 @@ export async function scanReceipt(formData: FormData) {
         }
 
         const categoryId = categories.find((c) => c.name === extracted.category)?.id ?? null;
-        return { success: true, data: { ...extracted, categoryId } };
+        return { success: true, data: { ...extracted, categoryId, taxRate: extracted.salesTax ? rateFromTax(extracted.amount, extracted.salesTax) : null } };
     } catch (error) {
         console.error("Scan Receipt Error:", error);
         return { success: false, error: "Failed to process receipt" };

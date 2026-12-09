@@ -3,6 +3,7 @@ import { Copy, Download, Paperclip, Pencil, Plus } from "lucide-react";
 import { getExpenses } from "@/actions/expense";
 import { getExpenseCategories } from "@/actions/expense-category";
 import PageHeader from "@/components/layout/PageHeader";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
@@ -31,7 +32,7 @@ export default async function ExpensesPage({ params, searchParams }: PageProps) 
 
     const [result, { data: categories = [] }] = await Promise.all([getExpenses(filters), getExpenseCategories()]);
     if (!result.success) throw new Error(result.error);
-    const { expenses, total, count, pageCount, byCategory } = result.data;
+    const { expenses, total, count, pageCount, byCategory, salesTax, pettyCash } = result.data;
 
     const categoryName = (c: { name: string; nameUrdu: string | null }) => (isUrdu && c.nameUrdu ? c.nameUrdu : c.name);
     const dateText = (date: Date | string, options: Intl.DateTimeFormatOptions) =>
@@ -44,7 +45,6 @@ export default async function ExpensesPage({ params, searchParams }: PageProps) 
     // Average over the days that have happened so far, so a month in progress is not diluted
     const lastCounted = filters.period.to < today ? filters.period.to : today;
     const days = Math.max(1, Math.round((Date.parse(lastCounted) - Date.parse(filters.period.from)) / DAY_MS) + 1);
-    const top = byCategory[0];
     const largest = byCategory.length > 0 ? byCategory[0].total : 0;
     const percent = (value: number) => (total > 0 ? Math.round((value / total) * 100) : 0);
 
@@ -81,7 +81,8 @@ export default async function ExpensesPage({ params, searchParams }: PageProps) 
                     key={expenseFilterParams(filters).toString()}
                     period={filters.period}
                     categoryId={filters.categoryId}
-                    paymentMethod={filters.paymentMethod}
+                    method={filters.method}
+                    tax={filters.tax}
                     search={filters.search}
                     today={today}
                     locale={locale}
@@ -89,7 +90,7 @@ export default async function ExpensesPage({ params, searchParams }: PageProps) 
                 />
             </Card>
 
-            <div className="mb-6 grid gap-4 md:grid-cols-3">
+            <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="stat-card">
                     <p className="text-sm text-[var(--color-text-secondary)]">{t("summary.total")}</p>
                     <p className="stat-value mt-1 text-[var(--color-text-primary)]">{formatPKR(total, locale)}</p>
@@ -102,17 +103,19 @@ export default async function ExpensesPage({ params, searchParams }: PageProps) 
                         {t("summary.count", { count })} · {t("summary.days", { days })}
                     </p>
                 </div>
-                <div className="stat-card">
-                    <p className="text-sm text-[var(--color-text-secondary)]">{t("summary.topCategory")}</p>
-                    <p className="mt-1 truncate text-xl font-semibold text-[var(--color-text-primary)]">
-                        {top ? categoryName(top) : t("summary.none")}
+                <Link href={filterHref({ tax: "with" })} className="stat-card block hover:border-[var(--color-primary)]">
+                    <p className="text-sm text-[var(--color-text-secondary)]">{t("summary.salesTax")}</p>
+                    <p className="stat-value mt-1 text-[var(--color-text-primary)]">{formatPKR(salesTax.tax, locale, 2)}</p>
+                    <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                        {t("summary.taxBills", { count: salesTax.count })}
+                        {salesTax.count > 0 && ` · ${t("summary.billed", { amount: formatPKR(salesTax.billed, locale) })}`}
                     </p>
-                    {top && (
-                        <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                            {formatPKR(top.total, locale)} · {t("summary.share", { percent: percent(top.total) })}
-                        </p>
-                    )}
-                </div>
+                </Link>
+                <Link href={filterHref({ method: "PETTY_CASH" })} className="stat-card block hover:border-[var(--color-primary)]">
+                    <p className="text-sm text-[var(--color-text-secondary)]">{t("summary.pettyCash")}</p>
+                    <p className="stat-value mt-1 text-[var(--color-text-primary)]">{formatPKR(pettyCash.total, locale)}</p>
+                    <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t("summary.payments", { count: pettyCash.count })}</p>
+                </Link>
             </div>
 
             {byCategory.length > 1 && !filters.categoryId && (
@@ -176,11 +179,19 @@ export default async function ExpensesPage({ params, searchParams }: PageProps) 
                                         </TableCell>
                                         <TableCell className="whitespace-nowrap text-[var(--color-text-secondary)]">{categoryName(e.category)}</TableCell>
                                         <TableCell className="whitespace-nowrap">
-                                            <div className="text-[var(--color-text-secondary)]">{t(`methods.${e.paymentMethod}`)}</div>
+                                            <div className="flex items-center gap-2 text-[var(--color-text-secondary)]">
+                                                {t(`methods.${e.paymentMethod}`)}
+                                                {e.isPettyCash && <Badge variant="secondary">{t("table.pettyCash")}</Badge>}
+                                            </div>
                                             {e.bankAccount && <div className="text-xs text-[var(--color-text-muted)]" dir="ltr">{e.bankAccount}</div>}
                                         </TableCell>
-                                        <TableCell className="whitespace-nowrap text-end font-semibold tabular-nums text-[var(--color-text-primary)]">
-                                            {formatPKR(e.amount, locale)}
+                                        <TableCell className="whitespace-nowrap text-end">
+                                            <div className="font-semibold tabular-nums text-[var(--color-text-primary)]">{formatPKR(e.amount, locale)}</div>
+                                            {e.taxRate !== null && (
+                                                <div className="text-xs tabular-nums text-[var(--color-text-muted)]">
+                                                    {t("table.inclTax", { rate: e.taxRate, amount: formatPKR(e.taxAmount, locale, 2) })}
+                                                </div>
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             <div className="flex items-center justify-end gap-1">

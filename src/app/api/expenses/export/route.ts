@@ -32,6 +32,10 @@ export async function GET(request: NextRequest) {
             bankAccount: e.bankAccount ? `${e.bankAccount.bankName} ${e.bankAccount.accountNumberMasked}` : null,
             reference: e.reference,
             amount: Number(e.amount),
+            taxRate: e.taxRate === null ? null : Number(e.taxRate),
+            taxAmount: Number(e.taxAmount),
+            vendorTaxNumber: e.vendorTaxNumber,
+            isPettyCash: e.isPettyCash,
             notes: e.notes,
             hasReceipt: Boolean(e.receipt),
         }))

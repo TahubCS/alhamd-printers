@@ -170,4 +170,63 @@ describe.skipIf(!hasTestDatabase)("expenses", () => {
         const list = (await getExpenseCategories()).data;
         expect(list).toEqual([{ id: utilities.id, name: "Utilities", nameUrdu: null, isActive: true, expenseCount: 1 }]);
     });
+
+    it("keeps the sales tax on a bill, working it out from the rate unless the bill gives it", async () => {
+        const { utilities } = await setup();
+        const taxed = (extra: Record<string, string>) => base(utilities.id, { amount: "11800", hasSalesTax: "1", ...extra });
+
+        const auto = await saveExpense(null, taxed({ taxRate: "18", vendorTaxNumber: " 1234567-8 " }));
+        const id = auto.success ? auto.data.id : "";
+        expect((await getExpense(id)).data).toMatchObject({ taxRate: 18, taxAmount: 1800, vendorTaxNumber: "1234567-8" });
+
+        // The figure printed on the bill wins over the rate
+        expect((await saveExpense(id, taxed({ taxRate: "18", taxAmount: "1799.50" }))).success).toBe(true);
+        expect((await getExpense(id)).data).toMatchObject({ taxAmount: 1799.5 });
+
+        const errors = await Promise.all([
+            saveExpense(id, taxed({ taxRate: "" })),
+            saveExpense(id, taxed({ taxRate: "0" })),
+            saveExpense(id, taxed({ taxRate: "18", taxAmount: "11800" })),
+            saveExpense(id, taxed({ taxRate: "18", taxAmount: "-1" })),
+        ]);
+        expect(errors.map((r) => (r.success ? "saved" : r.error))).toEqual([
+            "Enter the sales tax rate",
+            "The sales tax rate must be more than 0%",
+            "Sales tax must be less than the total paid",
+            "Sales tax cannot be negative",
+        ]);
+
+        // Unticking sales tax forgets the rate, the tax and the seller's tax number
+        expect((await saveExpense(id, base(utilities.id, { amount: "11800", taxRate: "18", taxAmount: "1800", vendorTaxNumber: "1234567-8" }))).success).toBe(true);
+        expect((await getExpense(id)).data).toMatchObject({ taxRate: null, taxAmount: 0, vendorTaxNumber: null });
+    });
+
+    it("marks petty cash only on cash payments", async () => {
+        const { utilities, bank } = await setup();
+        const saved = await saveExpense(null, base(utilities.id, { isPettyCash: "1" }));
+        const id = saved.success ? saved.data.id : "";
+        expect((await getExpense(id)).data?.isPettyCash).toBe(true);
+
+        await saveExpense(id, base(utilities.id, { isPettyCash: "1", paymentMethod: "BANK_TRANSFER", bankAccountId: bank.id }));
+        expect((await getExpense(id)).data?.isPettyCash).toBe(false);
+    });
+
+    it("totals sales tax and petty cash for the period and filters on them", async () => {
+        const { utilities, fuel } = await setup();
+        await saveExpense(null, base(utilities.id, { amount: "11800", hasSalesTax: "1", taxRate: "18" }));
+        await saveExpense(null, base(fuel.id, { amount: "5900", hasSalesTax: "1", taxRate: "18", date: "2026-11-06" }));
+        await saveExpense(null, base(fuel.id, { amount: "300", isPettyCash: "1", date: "2026-11-07" }));
+        await saveExpense(null, base(fuel.id, { amount: "450", isPettyCash: "1", date: "2026-11-08" }));
+        await saveExpense(null, base(fuel.id, { amount: "1000", date: "2026-11-09" }));
+
+        const all = (await getExpenses(november())).data!;
+        expect(all.total).toBe(19450);
+        expect(all.salesTax).toEqual({ tax: 2700, billed: 17700, count: 2 });
+        expect(all.pettyCash).toEqual({ total: 750, count: 2 });
+
+        expect((await getExpenses(november({ method: "PETTY_CASH" }))).data!.total).toBe(750);
+        expect((await getExpenses(november({ method: "CASH" }))).data!.count).toBe(5);
+        expect((await getExpenses(november({ tax: "with" }))).data!.total).toBe(17700);
+        expect((await getExpenses(november({ tax: "without" }))).data!.count).toBe(3);
+    });
 });

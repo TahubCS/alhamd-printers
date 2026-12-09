@@ -445,24 +445,28 @@ model DeliveryChallanItem {
 }
 
 // ============================================
-// EXPENSE - money spent on running the business (not wages or raw materials)
+// EXPENSE - money paid out to run the business (wages and supplier purchase orders have their own pages)
 // ============================================
 model Expense {
-  id            String          @id @default(cuid())
-  date          DateTime        @default(now())
-  description   String
-  amount        Decimal         @db.Decimal(15, 2)
-  categoryId    String
-  category      ExpenseCategory @relation(fields: [categoryId], references: [id])
-  vendor        String? // Who was paid: shop, utility company or person
-  paymentMethod PaymentMethod   @default(CASH)
-  bankAccountId String? // Account the money left from, for cheque and transfer payments
-  bankAccount   BankAccount?    @relation(fields: [bankAccountId], references: [id])
-  reference     String? // Bill number, cheque number or transfer reference
-  notes         String?
-  receipt       ExpenseReceipt?
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+  id              String          @id @default(cuid())
+  date            DateTime        @default(now())
+  description     String
+  amount          Decimal         @db.Decimal(15, 2) // Total paid, including any sales tax
+  taxRate         Decimal?        @db.Decimal(5, 2) // Set only when the bill is a sales tax invoice
+  taxAmount       Decimal         @default(0) @db.Decimal(15, 2) // Sales tax included in amount
+  vendorTaxNumber String? // Payee's NTN or STRN, needed to claim the tax
+  isPettyCash     Boolean         @default(false) // Paid in cash out of the petty cash box
+  categoryId      String
+  category        ExpenseCategory @relation(fields: [categoryId], references: [id])
+  vendor          String? // Who was paid: shop, utility company or person
+  paymentMethod   PaymentMethod   @default(CASH)
+  bankAccountId   String? // Account the money left from, for cheque and transfer payments
+  bankAccount     BankAccount?    @relation(fields: [bankAccountId], references: [id])
+  reference       String? // Bill number, cheque number or transfer reference
+  notes           String?
+  receipt         ExpenseReceipt?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   @@index([date])
   @@index([categoryId])

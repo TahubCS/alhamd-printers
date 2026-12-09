@@ -27,7 +27,8 @@ export type CheckCode =
     | "futureDate"
     | "oldDate"
     | "foreignCurrency"
-    | "notReceipt";
+    | "notReceipt"
+    | "salesTaxTooLarge";
 
 export interface ExtractionCheck {
     code: CheckCode;
@@ -251,6 +252,10 @@ export interface RawReceipt {
     date: string | null;
     /** One of the category names offered in the prompt, or null; absent in older readings. */
     category?: string | null;
+    /** Sales tax printed on the bill; absent in older readings. */
+    salesTax?: number | null;
+    /** Seller's NTN or STRN as printed; absent in older readings. */
+    sellerTaxNumber?: string | null;
     unreadable: string[];
 }
 
@@ -261,6 +266,9 @@ export interface ExtractedReceiptData {
     vendor: string | null;
     /** Suggested category name, only when it is one of `categories`. */
     category: string | null;
+    /** Sales tax included in the amount, when the bill shows it. */
+    salesTax: number | null;
+    vendorTaxNumber: string | null;
     checks: ExtractionCheck[];
     model: string;
     escalated: boolean;
@@ -294,9 +302,16 @@ export function reviewReceipt(
         if (days < -400) checks.push({ code: "oldDate", level: "warning", values: { value: date } });
     }
 
+    let salesTax = raw.salesTax != null && raw.salesTax > 0 ? roundMoney(raw.salesTax) : null;
+    if (salesTax !== null && amount > 0 && salesTax >= amount) {
+        checks.push({ code: "salesTaxTooLarge", level: "warning", values: { tax: salesTax, printed: amount } });
+        salesTax = null;
+    }
+
     const unreadable = raw.unreadable.map((u) => u.trim()).filter(Boolean);
     if (unreadable.length > 0) checks.push({ code: "unreadable", level: "warning", values: { fields: unreadable.join(", ") } });
 
+    const taxNumber = cleanText(raw.sellerTaxNumber ?? null);
     const vendor = cleanText(raw.vendor);
     const description = cleanText(raw.description) || vendor || "";
     return {
@@ -305,6 +320,8 @@ export function reviewReceipt(
         date,
         vendor: vendor ? vendor.slice(0, 120) : null,
         category: raw.category && categories.includes(raw.category) ? raw.category : null,
+        salesTax,
+        vendorTaxNumber: taxNumber ? taxNumber.slice(0, 30) : null,
         checks,
         model,
         escalated,
