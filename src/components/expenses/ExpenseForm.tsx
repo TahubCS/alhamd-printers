@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Upload, Sparkles, Loader2, ImageIcon } from "lucide-react";
 import ExtractionChecks from "@/components/ai/ExtractionChecks";
+import PhotoIssueNotice from "@/components/ai/PhotoIssueNotice";
+import { usePhotoCheck } from "@/components/ai/usePhotoCheck";
 import type { ExtractedReceiptData } from "@/lib/ai/extraction-checks";
 
 export default function ExpenseForm() {
@@ -62,10 +64,12 @@ export default function ExpenseForm() {
             setIsScanning(false);
         }
     }, [t]);
+    const photo = usePhotoCheck(processFile);
 
     const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        if (file) processFile(file);
+        e.target.value = ""; // so a retake with the same name is noticed
+        if (file) photo.submit(file);
     };
 
     // Drag & Drop handlers
@@ -81,14 +85,14 @@ export default function ExpenseForm() {
         setIsDragging(false);
     }, []);
 
-    const handleDrop = useCallback((e: React.DragEvent) => {
+    const handleDrop = (e: React.DragEvent) => {
         e.preventDefault();
         e.stopPropagation();
         setIsDragging(false);
 
         const file = e.dataTransfer.files?.[0];
-        if (file) processFile(file);
-    }, [processFile]);
+        if (file) photo.submit(file);
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -180,6 +184,8 @@ export default function ExpenseForm() {
                                 </p>
                             </>
                         )}
+
+                        <PhotoIssueNotice issue={photo.issue} onUseAnyway={photo.useAnyway} />
 
                         {scanResult && (
                             <div className="mt-4 text-start">

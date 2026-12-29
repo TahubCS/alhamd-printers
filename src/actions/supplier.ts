@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { calculateLine, roundMoney } from "@/lib/finance";
+import { extractDataFromChallan } from "@/lib/ai/challan-extractor";
+import { MAX_UPLOAD_BYTES, SUPPORTED_MIME_TYPES } from "@/lib/ai/gemini";
 
 const optionalText = z.string().trim().optional().transform((value) => value || null);
 
@@ -288,6 +290,42 @@ export async function receivePurchaseOrder(purchaseOrderId: string, receipts: { 
         return { success: true, data: { status: po.status } };
     } catch (error) {
         return { success: false, error: failureMessage(error, "Failed to receive goods") };
+    }
+}
+
+/**
+ * Read a supplier's challan and compare it with what is still outstanding on the
+ * order. Saves nothing: the result only fills in the receiving form for review.
+ */
+export async function scanSupplierChallan(purchaseOrderId: string, formData: FormData) {
+    const file = formData.get("file");
+    if (!(file instanceof File)) return { success: false, error: "No file uploaded" };
+    if (!SUPPORTED_MIME_TYPES.has(file.type)) {
+        return { success: false, error: "Upload a PDF or a JPEG, PNG, WebP or HEIC image" };
+    }
+    if (file.size > MAX_UPLOAD_BYTES) return { success: false, error: "The file is larger than 14 MB" };
+
+    try {
+        const order = await prisma.purchaseOrder.findUnique({
+            where: { id: purchaseOrderId },
+            include: { items: true, supplier: { select: { name: true, nameUrdu: true } } },
+        });
+        if (!order) return { success: false, error: "Purchase order not found" };
+
+        // Lines already received in full stay in the list, so a repeat delivery is flagged
+        const lines = order.items.map((item) => ({
+            id: item.id,
+            description: [item.description, item.specification].filter(Boolean).join(" - "),
+            remaining: item.quantity - item.receivedQuantity,
+            rate: Number(item.rate),
+        }));
+        const supplierName = [order.supplier.name, order.supplier.nameUrdu].filter(Boolean).join(" / ");
+        const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
+        const data = await extractDataFromChallan(base64, file.type, supplierName, lines);
+        if (!data) return { success: false, error: "Could not read this challan. Try a clearer photo or enter the quantities yourself." };
+        return { success: true, data };
+    } catch (error) {
+        return { success: false, error: failureMessage(error, "Failed to read the challan") };
     }
 }
 

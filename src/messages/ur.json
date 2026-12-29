@@ -608,6 +608,10 @@
         "printPurchase": "پرچیز آرڈر پرنٹ کریں",
         "receiveGoods": "مال وصول کریں",
         "receiveHint": "جو مال آیا ہے درج کریں۔ اسٹاک آئٹم انوینٹری میں شامل ہوں گے اور مالیت سپلائر کے کھاتے میں جائے گی۔",
+        "scanChallan": "سپلائر کا چالان اسکین کریں",
+        "scanningChallan": "چالان پڑھا جا رہا ہے…",
+        "scanChallanHint": "مقدار بھر کر اس آرڈر سے ملاتا ہے۔ جب تک آپ مال وصول کریں نہ دبائیں کچھ محفوظ نہیں ہوتا۔",
+        "challanSays": "چالان میں:",
         "remaining": "{count} باقی",
         "addsToStock": "اسٹاک میں شامل",
         "cancelPurchase": "آرڈر منسوخ کریں",
@@ -733,6 +737,14 @@
             }
         }
     },
+    "photoCheck": {
+        "tooSmall": "یہ تصویر پڑھنے کے لیے بہت چھوٹی ہے۔",
+        "tooDark": "یہ تصویر پڑھنے کے لیے بہت اندھیری ہے۔",
+        "tooBright": "یہ تصویر پڑھنے کے لیے بہت روشن ہے۔",
+        "blurry": "یہ تصویر دھندلی لگتی ہے۔",
+        "retake": "اچھی روشنی میں، فون سیدھا پکڑ کر، پورے کاغذ کی تصویر دوبارہ لیں۔",
+        "useAnyway": "پھر بھی یہی تصویر استعمال کریں"
+    },
     "aiChecks": {
         "allPassed": "تمام جانچ درست ہے",
         "needsReview": "محفوظ کرنے سے پہلے {count} چیزیں دیکھیں",
@@ -756,7 +768,18 @@
             "futureDate": "تاریخ {value} مستقبل کی ہے۔",
             "oldDate": "تاریخ {value} ایک سال سے پرانی ہے۔",
             "foreignCurrency": "رقم روپے کے بجائے {currency} میں ہے۔",
-            "notReceipt": "یہ رسید نہیں لگتی۔"
+            "notReceipt": "یہ رسید نہیں لگتی۔",
+            "notOnOrder": "لائن {line}: \"{item}\" اس آرڈر میں نہیں ہے۔",
+            "notDelivered": "{item}: آرڈر میں ہے لیکن اس چالان میں نہیں۔",
+            "overDelivery": "{item}: چالان میں {delivered, number} ہے لیکن صرف {remaining, number} باقی ہے۔",
+            "shortDelivery": "{item}: {remaining, number} باقی میں سے {delivered, number} آیا۔",
+            "repeatedItem": "{item}: چالان میں {count} بار درج ہے۔ مقداریں جمع کر دی گئی ہیں۔",
+            "fractionalQuantity": "{item}: چالان میں {delivered, number} ہے جو پورا عدد نہیں۔ مقدار خود درج کریں۔",
+            "rateMismatch": "لائن {line}: چالان کا ریٹ {printed, number} ہے لیکن آرڈر میں {ordered, number} ہے۔",
+            "quantityTotalMismatch": "درج کل مقدار {printed, number} لائنوں کے مجموعے ({calculated, number}) سے نہیں ملتی۔",
+            "otherSupplier": "یہ چالان کسی اور سپلائر کا لگتا ہے۔",
+            "notChallan": "یہ ڈلیوری چالان نہیں لگتا۔",
+            "cutOff": "کاغذ کا کچھ حصہ تصویر سے باہر ہے۔"
         }
     }
 }

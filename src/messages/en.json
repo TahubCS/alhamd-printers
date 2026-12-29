@@ -608,6 +608,10 @@
         "printPurchase": "Print purchase order",
         "receiveGoods": "Receive goods",
         "receiveHint": "Enter what arrived. Stock items are added to inventory and the value is added to the supplier balance.",
+        "scanChallan": "Scan supplier challan",
+        "scanningChallan": "Reading the challan…",
+        "scanChallanHint": "Fills in the quantities and compares them with this order. Nothing is saved until you press Receive goods.",
+        "challanSays": "Challan says:",
         "remaining": "{count} outstanding",
         "addsToStock": "adds to stock",
         "cancelPurchase": "Cancel order",
@@ -733,6 +737,14 @@
             }
         }
     },
+    "photoCheck": {
+        "tooSmall": "This photo is too small to read reliably.",
+        "tooDark": "This photo is too dark to read reliably.",
+        "tooBright": "This photo is too bright to read reliably.",
+        "blurry": "This photo looks blurry.",
+        "retake": "Take it again in good light, holding the phone steady, with the whole paper in view.",
+        "useAnyway": "Use this photo anyway"
+    },
     "aiChecks": {
         "allPassed": "All checks passed",
         "needsReview": "{count, plural, one {# thing} other {# things}} to check before saving",
@@ -756,7 +768,18 @@
             "futureDate": "The date {value} is in the future.",
             "oldDate": "The date {value} is more than a year old.",
             "foreignCurrency": "The amount is in {currency}, not rupees.",
-            "notReceipt": "This does not look like a receipt."
+            "notReceipt": "This does not look like a receipt.",
+            "notOnOrder": "Line {line}: \"{item}\" is not on this order.",
+            "notDelivered": "{item}: on the order but not on this challan.",
+            "overDelivery": "{item}: the challan says {delivered, number}, but only {remaining, number} are outstanding.",
+            "shortDelivery": "{item}: {delivered, number} delivered of {remaining, number} outstanding.",
+            "repeatedItem": "{item}: appears {count} times on the challan. The quantities were added together.",
+            "fractionalQuantity": "{item}: the challan says {delivered, number}, which is not a whole number. Enter the quantity yourself.",
+            "rateMismatch": "Line {line}: the challan rate is {printed, number} but the order says {ordered, number}.",
+            "quantityTotalMismatch": "Written total quantity {printed, number} does not match the lines ({calculated, number}).",
+            "otherSupplier": "This challan seems to be from a different supplier.",
+            "notChallan": "This does not look like a delivery challan.",
+            "cutOff": "Part of the paper is outside the photo."
         }
     }
 }

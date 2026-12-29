@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
 import { Link } from "@/i18n/navigation";
+import { isAiConfigured } from "@/lib/ai/gemini";
 import { formatDisplayDate, formatPKR } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -101,6 +102,7 @@ export default async function PurchaseDetailPage({ params }: { params: Promise<{
                                 // Remount after each receipt so the inputs show the new outstanding quantities
                                 key={po.items.map((item) => item.receivedQuantity).join("-")}
                                 purchaseOrderId={po.id}
+                                aiEnabled={isAiConfigured()}
                                 lines={po.items.map((item) => ({ id: item.id, description: item.description, remaining: item.remaining, stocked: Boolean(item.material) }))}
                             />
                         </CardContent>

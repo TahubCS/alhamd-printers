@@ -27,7 +27,18 @@ export type CheckCode =
     | "futureDate"
     | "oldDate"
     | "foreignCurrency"
-    | "notReceipt";
+    | "notReceipt"
+    | "notOnOrder"
+    | "notDelivered"
+    | "overDelivery"
+    | "shortDelivery"
+    | "repeatedItem"
+    | "fractionalQuantity"
+    | "rateMismatch"
+    | "quantityTotalMismatch"
+    | "otherSupplier"
+    | "notChallan"
+    | "cutOff";
 
 export interface ExtractionCheck {
     code: CheckCode;
