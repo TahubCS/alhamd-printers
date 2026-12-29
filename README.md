@@ -30,7 +30,7 @@ Small print operations need to connect orders and billing with stock, payments, 
 - **Cheques** through received, deposited, cleared or bounced; a bounce reverses the payment exactly once
 - **Products** catalog of bag specifications and standard prices
 - **Inventory** of raw materials with stock movements, corrections and low-stock alerts
-- **Suppliers** with purchase orders, partial or full goods receiving straight into stock, payables and payments
+- **Suppliers** with purchase orders, partial or full goods receiving straight into stock (optionally filled in from a photo of the supplier's challan), payables and payments
 - **Expenses** with monthly filtering and optional receipt scanning
 - **Wages** with worker ledgers for wages, advances, deductions and adjustments
 - **Settings** for invoicing companies (with logos) and deposit bank accounts (last four digits only)
@@ -102,7 +102,7 @@ The seed only fills an **empty** database, so it can never mix demo records into
 | `AUTH_SECRET` | Yes | At least 32 random characters used to sign session cookies (`openssl rand -base64 48`) |
 | `AUTH_USERNAME` / `AUTH_PASSWORD` | Yes | The sign-in account |
 | `DEMO_MODE` | No | `true` shows the demo account on the login page. Only for the public portfolio deployment |
-| `GOOGLE_GEMINI_API_KEY` | No | Enables purchase-order and receipt extraction from PDFs and photos |
+| `GOOGLE_GEMINI_API_KEY` | No | Enables purchase-order, receipt and supplier-challan extraction from PDFs and photos |
 | `GEMINI_MODEL` | No | Model for the first reading. Default `gemini-3.5-flash-lite` |
 | `GEMINI_ESCALATION_MODEL` | No | Model for a second reading when the first fails its checks. Default `gemini-3.8-flash`; `none` disables it |
 | `TEST_DATABASE_URL` | No | Disposable database for integration tests. It is wiped on every test run |
@@ -118,6 +118,10 @@ Copy `.env.example` and use development-only values. Never commit `.env`, databa
 5. Every check result is shown above the review form, and nothing is saved until a person confirms it.
 6. Each line can be linked to one of our products. The app suggests one from what staff confirmed on that customer's earlier POs, then from our product code or name printed on the line.
 7. Confirming an AI-read PO teaches the app (`src/lib/ai/learned-matches.ts`): the customer name as printed, and which product each printed line or customer item code means. A suggestion staff remove or change is forgotten or corrected. Settings → Learned matches lists everything learned, with a way to forget a wrong match. Hand-typed POs teach nothing.
+
+Before any of this, the browser checks each photo (`src/lib/ai/photo-quality.ts`) and asks for a retake if it is blurry, too dark, too bright or too small. Staff can use the photo anyway.
+
+**Supplier challans** are read from the Receive goods form on a supplier purchase order. The model is given the supplier's name and the names of the ordered items, so an Urdu line can be linked to an English one, but never the ordered quantities or rates. Plain code (`src/lib/ai/challan-checks.ts`) then compares the challan with the order and flags items not ordered, too much or too little delivered, repeated items, different rates and totals that don't add up. It only fills in the form; stock and the supplier balance change when a person presses Receive goods.
 
 ## Quality checks
 

@@ -14,6 +14,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { calculateDocumentTotals } from "@/lib/finance";
 import { formatPKR } from "@/lib/utils";
 import ExtractionChecks from "@/components/ai/ExtractionChecks";
+import PhotoIssueNotice from "@/components/ai/PhotoIssueNotice";
+import { usePhotoCheck } from "@/components/ai/usePhotoCheck";
 import type { MatchReason } from "@/lib/ai/customer-match";
 import type { ProductMatchReason } from "@/lib/ai/product-match";
 
@@ -113,12 +115,13 @@ export default function POUploadForm({ customers, products, aiEnabled }: { custo
         e.preventDefault();
         setIsDragging(false);
         const file = e.dataTransfer.files?.[0];
-        if (file) handleFile(file);
+        if (file) photo.submit(file);
     };
 
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        if (file) handleFile(file);
+        e.target.value = ""; // so a retake with the same name is noticed
+        if (file) photo.submit(file);
     };
 
     const handleFile = async (file: File) => {
@@ -185,6 +188,8 @@ export default function POUploadForm({ customers, products, aiEnabled }: { custo
             alert(result.error || t("extractFailed"));
         }
     };
+
+    const photo = usePhotoCheck(handleFile);
 
     const onSubmit = async (data: POFormData) => {
         setIsLoading(true);
@@ -284,6 +289,8 @@ export default function POUploadForm({ customers, products, aiEnabled }: { custo
                                             onChange={handleFileUpload}
                                         />
                                     </label>
+
+                                    <PhotoIssueNotice issue={photo.issue} onUseAnyway={photo.useAnyway} />
 
                                     <div className="relative flex items-center w-full py-4">
                                         <div className="flex-grow border-t border-[var(--color-border)]"></div>
